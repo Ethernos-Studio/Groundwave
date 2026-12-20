@@ -62,7 +62,7 @@ public final class LinkEngine {
 			"HF %d hop(s), txEl=%.4f rad, rxEl=%.4f rad, pathLoss=%.2f dB, noiseFloor=%.2f dBm",
 			best.number(), best.txEl(), best.rxEl(), best.loss(), noiseFloor);
 		return new LinkReport(true, "HF multi-layer", distance, best.loss(), free,
-			best.loss() - free, 0.0, noiseFloor, received, received - noiseFloor,
+			best.loss() - free, 0.0, 0.0, noiseFloor, received, received - noiseFloor,
 			best.number(), explanation);
 	}
 
@@ -110,13 +110,14 @@ public final class LinkEngine {
 		}
 		double rain = RfDetail.rainLoss(frequencyHz / 1_000_000.0, distance, request.thunder() > 0.0);
 		double free = FresnelDiffraction.freeSpaceLossDb(distance, frequencyHz);
-		double pathLoss = free + diffraction - reflectionGain + rain;
+		double obstacleLoss = world.obstacles().extraLossDb(request.tx(), request.rx(), frequencyHz);
+		double pathLoss = free + diffraction - reflectionGain + rain + obstacleLoss;
 		double received = RadioPhysics.wattsDbm(request.transmitPowerWatts())
 			- pathLoss + request.txGainDbi() + request.rxGainDbi();
 		String explanation = String.format(java.util.Locale.ROOT,
 			"VHF/UHF h1=%.2f m h2=%.2f m, Deygout=%.2f dB, P.526=%.2f dB, rain=%.2f dB, noiseFloor=%.2f dBm",
 			h1, h2, deygout, smooth, rain, noiseFloor);
-		return new LinkReport(true, "VHF/UHF", distance, pathLoss, free, diffraction, rain,
+		return new LinkReport(true, "VHF/UHF", distance, pathLoss, free, diffraction, obstacleLoss, rain,
 			noiseFloor, received, received - noiseFloor, 0, explanation);
 	}
 

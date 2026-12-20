@@ -15,4 +15,8 @@ public interface VirtualWorld {
 	TerrainProvider terrain();
 
 	NoiseEnvironment noiseEnvironment();
+
+	default ObstacleField obstacles() {
+		return ObstacleField.NONE;
+	}
 }
