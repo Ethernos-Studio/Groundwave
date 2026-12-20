@@ -54,6 +54,11 @@ public final class BandShard {
 		eventLog.record(ticks, EventLog.Type.PUT, station);
 	}
 
+	/** Updates a station (typically an audio frame) without emitting a control-plane event. */
+	public void updateStation(VirtualStation station) {
+		putStationSilently(station);
+	}
+
 	public void removeStation(UUID id) {
 		eventLog.recordRemoval(ticks, id);
 		removeStationSilently(id);

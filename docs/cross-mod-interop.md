@@ -1,0 +1,40 @@
+# Cross-mod radio interoperability contract
+
+Groundwave is the shared, server-authoritative radio space. Shared math alone is
+not interoperation: stations from Skyfield and HamRadio must publish into the
+same station bus and consume receptions from the same authoritative chain.
+
+## Pure-Java seam (implemented)
+
+- `dev.groundwave.station.StationEndpoint` — id, adapter source (`skyfield` /
+  `hamradio`), position, frequency, modulation, power/gains, transmit state and
+  the current audio frame.
+- `dev.groundwave.station.RadioBus` — registers endpoints and ticks one
+  shared `BandShard`; `BusReception` carries the receiver's source so each mod
+  adapter can route the decoded frame back into its own session.
+- `BandShard.updateStation(VirtualStation)` updates an audio frame without a
+  control-plane event.
+- `dev.groundwave.audio.AudioResampler.linear(...)` is the adapter boundary
+  for 48 kHz Groundwave frames and HamRadio's 16 kHz session audio.
+
+`RadioBusInteropTest` is a loopback proof: a **Skyfield source** publishes an FM
+station at 145.500 MHz and a **HamRadio source** at the same frequency/mode
+receives the shared frame with a valid link report.
+
+## Still required for Minecraft gameplay interop
+
+1. Server-level (per dimension) `RadioBus` lifetime and tick binding.
+2. Skyfield adapter: publish actual station state/audio and consume
+   `BusReception` back into `ReceptionService`.
+3. HamRadio adapter: publish actual `RadioServer` device state/audio and inject
+   received audio/messages into its receiver session.
+4. Align channel semantics: modulation, bandwidth, squelch, audio codec/rate,
+   power units, antenna gain/height and weather/environment. Start with FM
+   145.500, then SSB/AM/CW; digital FT8/APRS needs shared decoded messages or
+   shared audio modems/time slots, not just sample forwarding.
+5. Guard double-counting: initially the bus computes only cross-mod links while
+   existing same-mod links remain unchanged; migrate same-mod links after tests.
+
+The current RadioBus is the pure Java contract and a tested single-node
+loopback, not yet a Minecraft integration. It establishes the seam the two
+adapters must share for "Skyfield transmits, HamRadio receives".
