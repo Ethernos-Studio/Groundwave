@@ -15,6 +15,7 @@ Groundwave 是面向 Minecraft 无线电模组的纯 Java 射频/传播仿真依
 - `dev.groundwave.noise`：HamRadio 3.1.0 兼容的 P.372 环境/银河/大气噪声底
 - `dev.groundwave.rf.RadioPhysics` / `dev.groundwave.propagation.RfDetail`：HamRadio 兼容的偶极/八木/抛物面、频变同轴表、地面材质/双径/雨衰等基线数学
 - `dev.groundwave.link.LinkEngine` / `LinkReport`：把 HF `RadioSky` 多跳与 VHF Deygout/P.526/雨衰/噪声统一为可解释的链路预算
+- `dev.groundwave.station.BandShard` / `VirtualStation`：服务器权威频段分片、逐收听者传播加权混音、真实 FM 解调、P.372 噪声、确定性噪声种子
 
 ## 坐标
 
