@@ -82,6 +82,10 @@ ported pure changes:
   `RainAttenuation`, `TunerMatch`, `Instrument`, `CwTone`, `DelaySpread` and
   `ComplexMixer` to Groundwave while retaining the original HamRadio class and
   record signatures. `radioSelfTest` passes: `Ham Radio logic checks passed`.
+- Added Groundwave's 3.2 `ReceiverNoise.Parts`/legacy/parts model and
+  `RfDetail` profile conductivity. HamRadio's `ReceiverNoise` and `RfDetail`
+  now delegate to Groundwave; HamRadio `RadioServer.propagationProfile()` also
+  mirrors the loaded JSON profile into Groundwave's `PropagationProfile.current`.
 - `PropagationProfile` — data-driven man-made/noise/atmosphere/ground/ionosphere
   profiles with the 3.2.0 default (3.1.0) values; `SpaceWeather`, `Ionosphere`
   and layer heights now read the profile

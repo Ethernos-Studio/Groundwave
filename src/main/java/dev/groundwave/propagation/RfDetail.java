@@ -10,19 +10,17 @@ public final class RfDetail {
 	}
 
 	public enum Ground {
-		SEA(80.0, 4.0, 0.08),
-		FRESH(75.0, 0.006, 0.11),
-		SOIL(14.0, 0.009, 0.27),
-		DRY(5.0, 0.001, 0.38),
-		BUILT(7.0, 0.003, 0.5);
+		SEA(80.0, 0.08),
+		FRESH(75.0, 0.11),
+		SOIL(14.0, 0.27),
+		DRY(5.0, 0.38),
+		BUILT(7.0, 0.5);
 
 		private final double epsilon;
-		private final double conductivity;
 		private final double roughness;
 
-		Ground(double epsilon, double conductivity, double roughness) {
+		Ground(double epsilon, double roughness) {
 			this.epsilon = epsilon;
-			this.conductivity = conductivity;
 			this.roughness = roughness;
 		}
 
@@ -31,7 +29,7 @@ public final class RfDetail {
 		}
 
 		public double conductivity() {
-			return conductivity;
+			return dev.groundwave.ionosphere.PropagationProfile.current.groundConductivity()[ordinal()];
 		}
 
 		public double roughness() {
@@ -43,7 +41,7 @@ public final class RfDetail {
 		double s = Math.max(0.015, Math.sin(elevation));
 		double cos2 = 1.0 - s * s;
 		double k = material.epsilon - cos2;
-		double j = material.conductivity / (Math.PI * 2 * mhz * 1_000_000.0 * 8.8541878128E-12);
+		double j = material.conductivity() / (Math.PI * 2 * mhz * 1_000_000.0 * 8.8541878128E-12);
 		double root = Math.hypot(k, j);
 		double a = Math.sqrt((root + k) / 2.0);
 		double b = -Math.sqrt(Math.max(0.0, (root - k) / 2.0));
@@ -62,7 +60,7 @@ public final class RfDetail {
 		if (ground == Ground.SEA || ground == Ground.SOIL) {
 			return 0.0;
 		}
-		return Math.clamp(3.5 * Math.log10(0.009 / ground.conductivity)
+		return Math.clamp(3.5 * Math.log10(Ground.SOIL.conductivity() / ground.conductivity())
 			* Math.log1p(meters / 18000.0) * Math.sqrt(Math.max(0.15, mhz / 7.0)), 0.0, 45.0);
 	}
 
