@@ -35,6 +35,21 @@ receives the shared frame with a valid link report.
 5. Guard double-counting: initially the bus computes only cross-mod links while
    existing same-mod links remain unchanged; migrate same-mod links after tests.
 
+## First Minecraft-side bridge (compile-verified prototype)
+
+- Skyfield exposes `skyfield.fabric.SkyfieldBridge.activeTransmitters(level)`
+  and `.world(level, reference)`. It snapshots transmitting block radios and
+  handhelds, including their current 48 kHz audio frame.
+- HamRadio adds `radio.RadioInterop`, called from `RadioServer.tick(server)`.
+  It finds Skyfield by reflection (no compile-time Skyfield dependency),
+  publishes Skyfield transmit endpoints and HamRadio receiver endpoints into a
+  per-level `RadioBus`, resamples 48 kHz to 16 kHz, and sends the decoded audio
+  to the HamRadio client through the existing `Packets.Audio` path.
+- Existing local HamRadio routing remains untouched; initially only
+  Skyfield -> HamRadio is bridged. In-game verification is still required
+  after a server/client restart; this is not yet claimed as a finished
+  experience.
+
 The current RadioBus is the pure Java contract and a tested single-node
-loopback, not yet a Minecraft integration. It establishes the seam the two
-adapters must share for "Skyfield transmits, HamRadio receives".
+loopback; the reflection bridge above is the first Minecraft integration seam
+for "Skyfield transmits, HamRadio receives".
