@@ -50,6 +50,23 @@ receives the shared frame with a valid link report.
   after a server/client restart; this is not yet claimed as a finished
   experience.
 
+## Second bridge direction (HamRadio -> Skyfield, compile-verified)
+
+- `RadioInterop.capture(...)` is called from `RadioServer.route` for each
+  transmitted FM/NFM voice frame. It keeps a short rolling 16 kHz PCM capture
+  per HamRadio transmitter.
+- `RadioInterop.externalTransmitters(level)` exposes HamRadio captures at
+  48 kHz with position/frequency/power.
+- Skyfield `ReceptionService` reflectively appends these transmitters to its
+  normal FM receive list and runs them through the same Skyfield
+  `FmReceiver`/S-meter path.
+- Logs: `Cross-mod bridge received N HamRadio FM transmitter(s)` in Skyfield
+  and `Cross-mod bridge delivering Skyfield reception to HamRadio receiver ...`
+  in HamRadio.
+
+Both directions are now compile-verified and installed in the test instance,
+but actual in-game audio/level verification is still outstanding.
+
 The current RadioBus is the pure Java contract and a tested single-node
 loopback; the reflection bridge above is the first Minecraft integration seam
 for "Skyfield transmits, HamRadio receives".
