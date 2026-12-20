@@ -72,9 +72,12 @@ ported pure changes:
 - `RfDetail.yagiElevation` and near-neighbor coupling helper
 - Updated rain golden values to the 3.2.0 JAR: 24 GHz/10 km 8.706044529 dB
   (normal), 41.265931408 dB (thunder)
+- `PropagationProfile` — data-driven man-made/noise/atmosphere/ground/ionosphere
+  profiles with the 3.2.0 default (3.1.0) values; `SpaceWeather`, `Ionosphere`
+  and layer heights now read the profile
 
-Still to adapt from the 3.2.0 source: data-driven `PropagationProfile`,
-receiver-noise `Parts`/legacy view, noise environment sampling, radio-session
+Still to adapt from the 3.2.0 source: receiver-noise `Parts`/legacy view,
+noise environment sampling, radio-session
 and UI integration. The 3.2.0 JAR/source are kept as reference under the
 temporary inspection directory; Minecraft source adaptation will be done in a
 separate copy of the 3.2.0 source tree.

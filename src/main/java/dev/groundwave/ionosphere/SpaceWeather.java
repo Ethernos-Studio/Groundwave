@@ -26,8 +26,9 @@ public final class SpaceWeather {
 		double geomagnetic = pulse((double)(Math.floorMod(day, 23) * 24000L) + tick, 296500.0, 28000.0);
 		double protons = pulse((double)(Math.floorMod(day, 31) * 24000L) + tick, 504000.0, 20000.0);
 		double polar = Math.clamp((Math.abs(latitude) - 55.0) / 20.0, 0.0, 1.0);
-		double height = 312000.0 - 67000.0 * ionization + 20000.0 * heightened + 18000.0 * geomagnetic;
-		double critical = (3.3 + 4.3 * ionization) * (1.0 + 0.32 * heightened) * (1.0 - 0.34 * geomagnetic);
+		var f2 = PropagationProfile.current.f2Layer();
+		double height = f2[0] - f2[1] * ionization + 20000.0 * heightened + 18000.0 * geomagnetic;
+		double critical = (f2[3] + f2[4] * ionization) * (1.0 + 0.32 * heightened) * (1.0 - 0.34 * geomagnetic);
 		double absorption = 1.5 + 7.0 * sunlight + 32.0 * flare * sunlight + 17.0 * protons * polar + 4.5 * geomagnetic;
 		double noise = 3.0 * flare * sunlight + 2.5 * geomagnetic;
 		double sporadicE = pulse((double)(Math.floorMod(day, 7) * 24000L) + tick, 52700.0, 3400.0);
@@ -56,11 +57,20 @@ public final class SpaceWeather {
 
 		public Layer layer(Region region) {
 			return switch (region) {
-				case D -> new Layer(region, 78000.0, 0.0, absorption, 25000.0);
-				case E -> new Layer(region, 110000.0, 0.35 + 2.65 * Math.sqrt(sunlight), 0.0, 28000.0);
-				case F1 -> new Layer(region, 178000.0 + 22000.0 * sunlight,
-					sunlight > 0.12 ? criticalMHz * (0.37 + 0.23 * sunlight) : 0.0, 0.0, 36000.0);
-				case F2 -> new Layer(region, height, criticalMHz, 0.0, 75000.0);
+				case D -> {
+					var a = PropagationProfile.current.dLayer();
+					yield new Layer(region, a[0], 0.0, absorption, a[1]);
+				}
+				case E -> {
+					var a = PropagationProfile.current.eLayer();
+					yield new Layer(region, a[0], a[2] + a[3] * Math.sqrt(sunlight), 0.0, a[1]);
+				}
+				case F1 -> {
+					var a = PropagationProfile.current.f1Layer();
+					yield new Layer(region, a[0] + a[1] * sunlight,
+						sunlight > a[3] ? criticalMHz * (a[4] + a[5] * sunlight) : 0.0, 0.0, a[2]);
+				}
+				case F2 -> new Layer(region, height, criticalMHz, 0.0, PropagationProfile.current.f2Layer()[2]);
 			};
 		}
 

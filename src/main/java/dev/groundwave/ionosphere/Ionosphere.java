@@ -96,7 +96,8 @@ public final class Ionosphere {
 			double zenith = Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(hour);
 			double twilight = Math.clamp((zenith - 0.025) / 0.23, 0.0, 1.0);
 			double daylight = twilight * twilight * (3.0 - 2.0 * twilight);
-			double dne = (0.065 + 0.935 * w.sunlight() * daylight) * 8.0E8
+			var dProfile = PropagationProfile.current.dLayer();
+			double dne = (dProfile[3] + dProfile[4] * w.sunlight() * daylight) * dProfile[2]
 				* (1.0 + 0.028 * w.absorption()) * (1.0 + quiet);
 			SpaceWeather.Layer e = w.layer(SpaceWeather.Region.E);
 			SpaceWeather.Layer f1 = w.layer(SpaceWeather.Region.F1);
@@ -135,7 +136,8 @@ public final class Ionosphere {
 		}
 
 		public double absorption() {
-			return weather.absorption() * Math.clamp(d.electrons() / 8.0E8, 0.04, 1.7);
+			return weather.absorption() * Math.clamp(d.electrons() / PropagationProfile.current.dLayer()[2],
+				0.04, 1.7);
 		}
 
 		public double contrast() {
