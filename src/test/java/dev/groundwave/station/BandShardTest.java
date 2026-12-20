@@ -51,6 +51,21 @@ class BandShardTest {
 	}
 
 	@Test
+	void ssbAndAmModesAlsoDecodeServerSide() {
+		for (Modulation mode : new Modulation[]{Modulation.USB, Modulation.LSB, Modulation.AM}) {
+			BandShard shard = new BandShard(world(), 1234L);
+			UUID txId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+			UUID rxId = UUID.fromString("00000000-0000-0000-0000-000000000002");
+			shard.putStation(new VirtualStation(txId, "Q1TX", new Vector3(0, 68, 0), FREQ, 5.0, true, tone(1000), mode));
+			shard.putStation(new VirtualStation(rxId, "Q1RX", new Vector3(100, 68, 0), FREQ, 5.0, false, tone(1000), mode));
+			var result = shard.tick().stream().filter(r -> r.receiverId().equals(rxId)).findFirst().orElseThrow();
+			assertFalse(result.squelched(), mode.name());
+			assertTrue(rms(result.audio()) > 0.005, mode.name());
+			assertTrue(result.snrDb() > 8.0, mode.name());
+		}
+	}
+
+	@Test
 	void frequencyOffsetStackIsFilteredAndSquelched() {
 		BandShard shard = new BandShard(world(), 1234L);
 		UUID txId = UUID.fromString("00000000-0000-0000-0000-000000000001");

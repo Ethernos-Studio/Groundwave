@@ -1,15 +1,18 @@
 package dev.groundwave.station;
 
 import dev.groundwave.core.receiver.FmReceiver;
+import dev.groundwave.core.receiver.SquelchGate;
 import dev.groundwave.core.rf.RfMath;
+import dev.groundwave.core.signal.AmBaseband;
 import dev.groundwave.core.signal.Awgn;
 import dev.groundwave.core.signal.Complex;
+import dev.groundwave.core.signal.ComplexLowPass;
 import dev.groundwave.core.signal.FmBaseband;
+import dev.groundwave.core.signal.SsbBaseband;
 import dev.groundwave.link.LinkEngine;
 import dev.groundwave.link.LinkReport;
 import dev.groundwave.link.LinkRequest;
 import dev.groundwave.noise.ReceiverNoise;
-import dev.groundwave.space.Vector3;
 import dev.groundwave.space.VirtualWorld;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -18,11 +21,11 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Server-authoritative FM band shard: each tick mixes every in-passband
+ * Server-authoritative FM/SSB/AM band shard: each tick mixes every in-passband
  * transmitter at each listener using the real link budget, adds P.372 noise,
- * runs the real FM discriminator and returns decoded audio. There is no
- * channel/room concept: same frequency plus propagation is what makes a signal
- * audible.
+ * runs the real mode-specific demodulator and returns decoded audio. There is
+ * no channel/room concept: same frequency, mode and propagation are what make
+ * a signal audible.
  */
 public final class BandShard {
 	public static final int SAMPLE_RATE = 48_000;
@@ -35,7 +38,7 @@ public final class BandShard {
 	private final VirtualWorld world;
 	private final long noiseSeed;
 	private final Map<UUID, VirtualStation> stations = new LinkedHashMap<>();
-	private final Map<UUID, FmReceiver> receivers = new LinkedHashMap<>();
+	private final Map<UUID, ModeReceiver> receivers = new LinkedHashMap<>();
 	private long ticks;
 
 	public BandShard(VirtualWorld world, long noiseSeed) {
@@ -61,12 +64,14 @@ public final class BandShard {
 		ticks++;
 		ArrayList<Reception> output = new ArrayList<>(stations.size());
 		for (VirtualStation receiver : stations.values()) {
+			Modulation mode = receiver.mode();
 			Complex[] baseband = new Complex[FRAME_SAMPLES];
 			java.util.Arrays.fill(baseband, Complex.ZERO);
 			LinkReport bestLink = null;
 			double bestSignal = Double.NEGATIVE_INFINITY;
 			for (VirtualStation transmitter : stations.values()) {
-				if (transmitter.id().equals(receiver.id()) || !transmitter.transmitting()) {
+				if (transmitter.id().equals(receiver.id()) || !transmitter.transmitting()
+					|| transmitter.mode() != mode) {
 					continue;
 				}
 				long offsetHz = transmitter.frequencyHz() - receiver.frequencyHz();
@@ -75,7 +80,7 @@ public final class BandShard {
 				}
 				LinkRequest request = new LinkRequest(transmitter.position(), receiver.position(),
 					transmitter.frequencyHz(), transmitter.transmitPowerWatts(),
-					transmitter.txGainDbi(), receiver.rxGainDbi(), IF_BANDWIDTH_HZ,
+					transmitter.txGainDbi(), receiver.rxGainDbi(), (int)Math.round(mode.ifBandwidthHz()),
 					transmitter.weather(), transmitter.thunder());
 				LinkReport link = LinkEngine.evaluate(world, request);
 				if (!link.supported()) {
@@ -87,7 +92,12 @@ public final class BandShard {
 					System.arraycopy(audio, 0, padded, 0, Math.min(audio.length, FRAME_SAMPLES));
 					audio = padded;
 				}
-				Complex[] signal = FmBaseband.modulate(audio, SAMPLE_RATE, DEVIATION_HZ, offsetHz);
+				Complex[] signal = switch (mode) {
+					case FM -> FmBaseband.modulate(audio, SAMPLE_RATE, DEVIATION_HZ, offsetHz);
+					case USB -> SsbBaseband.modulate(audio, SAMPLE_RATE, offsetHz, true);
+					case LSB -> SsbBaseband.modulate(audio, SAMPLE_RATE, offsetHz, false);
+					case AM -> AmBaseband.modulate(audio, SAMPLE_RATE, offsetHz, 0.8);
+				};
 				double amplitude = RfMath.amplitudeForComplexPowerDbm(link.receivedPowerDbm());
 				for (int i = 0; i < baseband.length; i++) {
 					baseband[i] = baseband[i].add(signal[i].scale(amplitude));
@@ -97,18 +107,66 @@ public final class BandShard {
 					bestLink = link;
 				}
 			}
-			double noiseFloorDbm = ReceiverNoise.floor(receiver.frequencyHz(), IF_BANDWIDTH_HZ,
+			double noiseFloorDbm = ReceiverNoise.floor(receiver.frequencyHz(), (int)Math.round(mode.ifBandwidthHz()),
 				world.noiseEnvironment().index(), world.clock().daylight() ? 1.0 : 0.0,
 				receiver.weather(), receiver.thunder());
 			long seed = noiseSeed ^ receiver.id().getLeastSignificantBits() ^ (ticks * 0x9E3779B97F4A7C15L);
 			Awgn.add(baseband, Math.pow(10.0, noiseFloorDbm / 10.0), seed);
-			FmReceiver fm = receivers.computeIfAbsent(receiver.id(), ignored ->
-				new FmReceiver(SAMPLE_RATE, DEVIATION_HZ, IF_BANDWIDTH_HZ, SQUELCH_DB, HYSTERESIS_DB, 1024));
-			FmReceiver.Result result = fm.receive(baseband, noiseFloorDbm);
-			output.add(new Reception(receiver.id(), receiver.callsign(), result.audio(), result.snrDb(),
-				result.signalPowerDbm(), result.squelched(), bestLink));
+			ModeReceiver modeReceiver = receivers.computeIfAbsent(receiver.id(),
+				ignored -> new ModeReceiver(receiver.mode()));
+			Decoded decoded = modeReceiver.receive(baseband, noiseFloorDbm);
+			output.add(new Reception(receiver.id(), receiver.callsign(), decoded.audio(), decoded.snrDb(),
+				decoded.signalPowerDbm(), decoded.squelched(), bestLink));
 		}
 		return output;
+	}
+
+	private record Decoded(double[] audio, double snrDb, double signalPowerDbm, boolean squelched) {
+	}
+
+	private static final class ModeReceiver {
+		private final Modulation mode;
+		private final FmReceiver fm;
+		private final ComplexLowPass ifFilter;
+		private final SquelchGate squelch;
+
+		private ModeReceiver(Modulation mode) {
+			this.mode = mode;
+			if (mode == Modulation.FM) {
+				this.fm = new FmReceiver(SAMPLE_RATE, DEVIATION_HZ, (int)Math.round(mode.ifBandwidthHz()),
+					SQUELCH_DB, HYSTERESIS_DB, 1024);
+				this.ifFilter = null;
+				this.squelch = null;
+			} else {
+				this.fm = null;
+				this.ifFilter = new ComplexLowPass(mode.ifBandwidthHz() * 0.5, SAMPLE_RATE, 3);
+				this.squelch = new SquelchGate(SQUELCH_DB, HYSTERESIS_DB);
+			}
+		}
+
+		private Decoded receive(Complex[] baseband, double noiseFloorDbm) {
+			if (mode == Modulation.FM) {
+				FmReceiver.Result result = fm.receive(baseband, noiseFloorDbm);
+				return new Decoded(result.audio(), result.snrDb(), result.signalPowerDbm(), result.squelched());
+			}
+			Complex[] filtered = ifFilter.process(baseband);
+			double totalPower = 0.0;
+			for (Complex sample : filtered) {
+				totalPower += sample.absSq();
+			}
+			totalPower /= Math.max(1, filtered.length);
+			double noisePower = Math.pow(10.0, noiseFloorDbm / 10.0);
+			double signalPower = Math.max(0.0, totalPower - noisePower);
+			double snrDb = 10.0 * Math.log10(Math.max(signalPower, 1e-300) / Math.max(noisePower, 1e-300));
+			boolean open = squelch.update(snrDb);
+			double[] audio = new double[filtered.length];
+			if (open) {
+				audio = mode == Modulation.AM
+					? AmBaseband.demodulate(filtered, 0.8)
+					: SsbBaseband.demodulate(filtered, SAMPLE_RATE, 0.0);
+			}
+			return new Decoded(audio, snrDb, RfMath.complexPowerDbm(totalPower), !open);
+		}
 	}
 
 	public record Reception(UUID receiverId, String callsign, double[] audio, double snrDb,
