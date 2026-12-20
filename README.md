@@ -18,6 +18,7 @@ Groundwave 是面向 Minecraft 无线电模组的纯 Java 射频/传播仿真依
 - `dev.groundwave.event.EventLog` / `BandShard.replay`：控制事件日志、固定起始时钟与噪声种子逐采样回放
 - `dev.groundwave.orbit`：HamRadio 3.1.0 兼容的 TLE/OMM、SGP4、轨道位置、太阳光照、过境/仰角/方位/距离与 pass 预测
 - `dev.groundwave.orbit.SatelliteLink`：地球站-卫星仰角/方位、距离、FSPL 与由距离变化率计算的多普勒
+- `dev.groundwave.aprs` / `dev.groundwave.digital`：HamRadio 兼容的 AX.25 帧、AFSK 调制、APRS 消息/FT8 文本槽位辅助
 - `dev.groundwave.station.BandShard` / `VirtualStation`：服务器权威频段分片、逐收听者传播加权混音、真实 FM 解调、P.372 噪声、确定性噪声种子
 - `dev.groundwave.station.Modulation`：BandShard 按模式选择 FM/USB/LSB/AM 基带调制和对应 IF 带宽/解调器
 - `dev.groundwave.audio`：HamRadio 兼容的 AGC、16 kHz IF 滤波器、Hilbert/SSB 复混频、CW 侧音包络、脉冲/爆裂噪声、信道准入规则
