@@ -1,30 +1,17 @@
 package dev.groundwave.audio;
 
+/** Keyed oscillator with phase continuity and roughly 2ms click suppression. */
 public final class CwTone {
-    public static final long SAMPLE_NANOS = 62500L;
-    private static final double STEP = 0.2748893571891069;
-    private double phase;
-    private double envelope;
-    private double chirp;
+    public static final long SAMPLE_NANOS=62_500L;
+    private static final double CHIRP_DECAY=Math.pow(5./14,1./20);
+    private double phase,envelope,chirp,frequency=700;
     private boolean held;
-
-    public double sample(boolean down, double level) {
-        if (down && !this.held) {
-            this.chirp = 14.0;
-        }
-        this.held = down;
-        this.envelope += ((down ? level : 0.0) - this.envelope) * 0.034;
-        double value = this.envelope * Math.sin(this.phase);
-        this.phase += 0.2748893571891069 + Math.PI * 2 * this.chirp / 16000.0;
-        this.chirp *= 0.986;
-        if (this.phase >= Math.PI * 2) {
-            this.phase -= Math.PI * 2;
-        }
+    public double sample(boolean down,double level){
+        if(down&&!held)chirp=14;held=down;
+        envelope+=((down?level:0)-envelope)*.034;
+        var value=envelope*Math.sin(phase);frequency=700+chirp;phase+=Math.TAU*frequency/ComplexMixer.RATE;chirp*=CHIRP_DECAY;if(phase>=Math.TAU)phase-=Math.TAU;
         return value;
     }
-
-    public boolean ringing() {
-        return this.envelope > 2.5E-4;
-    }
+    public double frequency(){return frequency;}
+    public boolean ringing(){return envelope>.00025;}
 }
-

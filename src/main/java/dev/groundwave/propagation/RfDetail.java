@@ -85,12 +85,21 @@ public final class RfDetail {
 	}
 
 	public static double rainLoss(double mhz, double meters, boolean thunder) {
-		if (mhz < 10000.0) {
-			return 0.0;
-		}
-		double f = Math.min(60.0, mhz / 1000.0);
-		double r = thunder ? 28.0 : 6.0;
-		return Math.min(35.0, 0.012 * Math.pow(f / 10.0, 2.15) * Math.pow(r, 1.22)
-			* Math.min(10.0, meters / 1000.0));
+		return rainLoss(mhz, meters, thunder, 0.0, false);
+	}
+
+	public static double rainLoss(double mhz, double meters, boolean thunder, double elevation, boolean vertical) {
+		return RainAttenuation.specific(mhz / 1000.0, thunder ? 28.0 : 6.0, elevation,
+			vertical ? Math.PI / 2.0 : 0.0) * Math.min(10.0, meters / 1000.0);
+	}
+
+	public static double yagiElevation(long hz, double height) {
+		double h = height * hz / 2.99792458E8;
+		return Math.asin(Math.min(1.0, 1.0 / (4.0 * Math.max(0.25, h))));
+	}
+
+	public static double coupling(long hz, double separation) {
+		double half = 2.99792458E8 / (2.0 * hz);
+		return separation < half ? 3.0 - 2.0 * Math.max(0.0, separation) / half : 0.0;
 	}
 }

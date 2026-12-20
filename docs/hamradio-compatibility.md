@@ -1,4 +1,4 @@
-# HamRadio 3.1.0 compatibility status
+# HamRadio 3.1.0 / 3.2.0 compatibility status
 
 Groundwave's shared physics was ported from the public `hamradio-3.1.0.jar`
 (Apache-2.0). The JAR was decompiled only to understand the algorithm and to
@@ -58,3 +58,23 @@ The intended migration is mechanical:
 
 The golden tests currently cover the numerical behaviour of the ported physics,
 not the Minecraft session/user-interface layer.
+
+## HamRadio 3.2.0 source update
+
+The full 3.2.0 source ZIP and usage guide were provided on 2026-12-20. First
+ported pure changes:
+
+- `RainAttenuation` — ITU-R P.838-3 equations/tables; `RfDetail.rainLoss`
+  now delegates to it (including elevation/vertical overloads)
+- `LinkMath` — shared FSPL/horizon/directPath/hopDistance arithmetic
+- `DelaySpread` — two fixed complex echo taps; `ComplexMixer` 3.2 update
+- `CwTone` 3.2 chirp/frequency decay
+- `RfDetail.yagiElevation` and near-neighbor coupling helper
+- Updated rain golden values to the 3.2.0 JAR: 24 GHz/10 km 8.706044529 dB
+  (normal), 41.265931408 dB (thunder)
+
+Still to adapt from the 3.2.0 source: data-driven `PropagationProfile`,
+receiver-noise `Parts`/legacy view, noise environment sampling, radio-session
+and UI integration. The 3.2.0 JAR/source are kept as reference under the
+temporary inspection directory; Minecraft source adaptation will be done in a
+separate copy of the 3.2.0 source tree.

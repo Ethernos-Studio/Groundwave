@@ -45,8 +45,8 @@ class HamRadioRfGoldenTest {
 		close(6.277853917, RfDetail.groundCorrection(RfDetail.Ground.DRY, 14.0, 50_000.0));
 		close(3.138926959, RfDetail.groundCorrection(RfDetail.Ground.BUILT, 14.0, 50_000.0));
 		close(-3.446200463, RfDetail.twoRayDb(-6.0, 1234L, 0.5));
-		close(7.014229010, RfDetail.rainLoss(24000.0, 10_000.0, false));
-		close(35.0, RfDetail.rainLoss(24000.0, 10_000.0, true));
+		close(8.706044529, RfDetail.rainLoss(24000.0, 10_000.0, false));
+		close(41.265931408, RfDetail.rainLoss(24000.0, 10_000.0, true));
 		close(0.0, RfDetail.rainLoss(5800.0, 10_000.0, true));
 	}
 }

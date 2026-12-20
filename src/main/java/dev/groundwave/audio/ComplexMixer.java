@@ -1,48 +1,32 @@
 package dev.groundwave.audio;
 
+/** One streaming state per transmitter at this receiver. Voicing/AFSK stays in the positive audio band. */
 public final class ComplexMixer {
-    public static final int RATE = 16000;
-    public static final double MAX_OFFSET = 1050.0;
-    private final Hilbert hilbert = new Hilbert();
-    private final AntiAlias antialias = new AntiAlias();
-    private double phase;
-    private double dc;
-    private double offset;
-    private double amplitude;
+    public static final int RATE=16_000;
+    public static final double MAX_OFFSET=1050;
+    private final Hilbert hilbert=new Hilbert();
+    private final AntiAlias antialias=new AntiAlias();
+    private double phase,dc,offset,amplitude;
     private boolean initialized;
-
-    public static boolean allowed(double hz) {
-        return Double.isFinite(hz) && Math.abs(hz) <= 1050.0;
+    private DelaySpread echoes;
+    public void multipath(long carrier){
+        if(carrier==0){echoes=null;return;}
+        if(echoes==null)echoes=new DelaySpread();
+        echoes.tune(carrier);
     }
-
-    public void add(double sample, double gain, double hz, double[] i, double[] q, int at) {
-        if (!(Double.isFinite(sample) && Double.isFinite(gain) && ComplexMixer.allowed(hz))) {
-            return;
-        }
-        if (!this.initialized) {
-            this.offset = hz;
-            this.initialized = true;
-        }
-        this.offset += 0.003 * (Math.clamp(hz, -1050.0, 1050.0) - this.offset);
-        double low = this.antialias.push(sample);
-        this.dc += 0.041 * (low - this.dc);
-        this.hilbert.push(low - this.dc);
-        this.amplitude += (gain - this.amplitude) * (gain > this.amplitude ? 0.075 : 0.055);
-        double re = this.hilbert.real();
-        double im = this.hilbert.imag();
-        double cos = Math.cos(this.phase);
-        double sin = Math.sin(this.phase);
-        int n = at;
-        i[n] = i[n] + this.amplitude * (re * cos - im * sin);
-        int n2 = at;
-        q[n2] = q[n2] + this.amplitude * (re * sin + im * cos);
-        this.phase += Math.PI * 2 * this.offset / 16000.0;
-        if (this.phase > Math.PI * 2) {
-            this.phase -= Math.PI * 2;
-        }
-        if (this.phase < 0.0) {
-            this.phase += Math.PI * 2;
-        }
+    public static boolean allowed(double hz){return Double.isFinite(hz)&&Math.abs(hz)<=MAX_OFFSET;}
+    public void add(double sample,double gain,double hz,double[] i,double[] q,int at){
+        if(!Double.isFinite(sample)||!Double.isFinite(gain)||!allowed(hz))return;
+        if(!initialized){offset=hz;initialized=true;}
+        offset+=.003*(Math.clamp(hz,-MAX_OFFSET,MAX_OFFSET)-offset);
+        var low=antialias.push(sample);dc+=.041*(low-dc);
+        hilbert.push(low-dc);
+        amplitude+=(gain-amplitude)*(gain>amplitude?.075:.055);
+        double re=hilbert.real(),im=hilbert.imag(),cos=Math.cos(phase),sin=Math.sin(phase);
+        double x=re*cos-im*sin,y=re*sin+im*cos;
+        if(echoes==null){i[at]+=amplitude*x;q[at]+=amplitude*y;}
+        else echoes.add(x,y,amplitude,i,q,at);
+        phase+=Math.TAU*offset/RATE;
+        if(phase>Math.TAU)phase-=Math.TAU;if(phase<0)phase+=Math.TAU;
     }
 }
-
