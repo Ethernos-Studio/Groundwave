@@ -49,6 +49,11 @@ public final class SpaceWeather {
 
 	public record Conditions(double sunlight, double height, double criticalMHz, double absorption,
 			double extraNoise, String event, double sporadicE) {
+		public Conditions(double sunlight, double height, double criticalMHz, double absorption,
+				double extraNoise, String event) {
+			this(sunlight, height, criticalMHz, absorption, extraNoise, event, 0.0);
+		}
+
 		public Layer layer(Region region) {
 			return switch (region) {
 				case D -> new Layer(region, 78000.0, 0.0, absorption, 25000.0);

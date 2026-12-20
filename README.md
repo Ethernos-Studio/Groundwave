@@ -14,6 +14,8 @@ Groundwave 是面向 Minecraft 无线电模组的纯 Java 射频/传播仿真依
 - `dev.groundwave.ionosphere.RadioSky` / `Meteors`：多跳 HF 路径、散射/流星路径、流星雨调度
 - `dev.groundwave.noise`：HamRadio 3.1.0 兼容的 P.372 环境/银河/大气噪声底
 - `dev.groundwave.rf.RadioPhysics` / `dev.groundwave.propagation.RfDetail`：HamRadio 兼容的偶极/八木/抛物面、频变同轴表、地面材质/双径/雨衰等基线数学
+- `dev.groundwave.rf.TunerMatch` / `Instrument`：天线阻抗/SWR/反射矢量与 S 表/表针/驻波 foldback 显示模型
+- `dev.groundwave.ionosphere.RotatorPropagation`：旋转八木的多层 HF 传播与偶发 E 路径
 - `dev.groundwave.link.LinkEngine` / `LinkReport`：把 HF `RadioSky` 多跳与 VHF Deygout/P.526/雨衰/噪声统一为可解释的链路预算
 - `dev.groundwave.event.EventLog` / `BandShard.replay`：控制事件日志、固定起始时钟与噪声种子逐采样回放
 - `dev.groundwave.orbit`：HamRadio 3.1.0 兼容的 TLE/OMM、SGP4、轨道位置、太阳光照、过境/仰角/方位/距离与 pass 预测
