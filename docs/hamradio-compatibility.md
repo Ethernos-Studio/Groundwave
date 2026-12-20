@@ -78,6 +78,10 @@ ported pure changes:
   implementation. `compileJava`, `radioSelfTest`, `build` and
   `verifyReleaseContents` pass; the built JAR embeds
   `META-INF/jars/groundwave-0.2.0-SNAPSHOT.jar`.
+- Expanded the HamRadio source adapter to delegate `RadioPhysics`/`LinkMath`,
+  `RainAttenuation`, `TunerMatch`, `Instrument`, `CwTone`, `DelaySpread` and
+  `ComplexMixer` to Groundwave while retaining the original HamRadio class and
+  record signatures. `radioSelfTest` passes: `Ham Radio logic checks passed`.
 - `PropagationProfile` — data-driven man-made/noise/atmosphere/ground/ionosphere
   profiles with the 3.2.0 default (3.1.0) values; `SpaceWeather`, `Ionosphere`
   and layer heights now read the profile
