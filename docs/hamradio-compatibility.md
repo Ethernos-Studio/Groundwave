@@ -72,6 +72,12 @@ ported pure changes:
 - `RfDetail.yagiElevation` and near-neighbor coupling helper
 - Updated rain golden values to the 3.2.0 JAR: 24 GHz/10 km 8.706044529 dB
   (normal), 41.265931408 dB (thunder)
+- First real HamRadio source adapter: copied 3.2.0 source to
+  `AIWorkspace/hamradio-3.2.0`, added the Groundwave composite dependency and
+  replaced package-private `radio.LinkMath` arithmetic with the Groundwave
+  implementation. `compileJava`, `radioSelfTest`, `build` and
+  `verifyReleaseContents` pass; the built JAR embeds
+  `META-INF/jars/groundwave-0.2.0-SNAPSHOT.jar`.
 - `PropagationProfile` — data-driven man-made/noise/atmosphere/ground/ionosphere
   profiles with the 3.2.0 default (3.1.0) values; `SpaceWeather`, `Ionosphere`
   and layer heights now read the profile
