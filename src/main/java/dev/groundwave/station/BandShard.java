@@ -10,6 +10,7 @@ import dev.groundwave.core.signal.ComplexLowPass;
 import dev.groundwave.core.signal.CwBaseband;
 import dev.groundwave.core.signal.FmBaseband;
 import dev.groundwave.core.signal.SsbBaseband;
+import dev.groundwave.event.EventLog;
 import dev.groundwave.link.LinkEngine;
 import dev.groundwave.link.LinkReport;
 import dev.groundwave.link.LinkRequest;
@@ -40,6 +41,7 @@ public final class BandShard {
 	private final long noiseSeed;
 	private final Map<UUID, VirtualStation> stations = new LinkedHashMap<>();
 	private final Map<UUID, ModeReceiver> receivers = new LinkedHashMap<>();
+	private final EventLog eventLog = new EventLog();
 	private long ticks;
 
 	public BandShard(VirtualWorld world, long noiseSeed) {
@@ -48,12 +50,26 @@ public final class BandShard {
 	}
 
 	public void putStation(VirtualStation station) {
-		stations.put(station.id(), station);
+		putStationSilently(station);
+		eventLog.record(ticks, EventLog.Type.PUT, station);
 	}
 
 	public void removeStation(UUID id) {
+		eventLog.recordRemoval(ticks, id);
+		removeStationSilently(id);
+	}
+
+	private void putStationSilently(VirtualStation station) {
+		stations.put(station.id(), station);
+	}
+
+	private void removeStationSilently(UUID id) {
 		stations.remove(id);
 		receivers.remove(id);
+	}
+
+	public EventLog eventLog() {
+		return eventLog;
 	}
 
 	public Map<UUID, VirtualStation> stations() {
@@ -121,6 +137,32 @@ public final class BandShard {
 				decoded.signalPowerDbm(), decoded.squelched(), bestLink));
 		}
 		return output;
+	}
+
+	/**
+	 * Deterministically replay a control-event log from a saved start clock.
+	 * The world clock is reset to {@code startTicks}; the same seed, world and
+	 * event log reproduce every audio sample of every tick.
+	 */
+	public static List<List<Reception>> replay(VirtualWorld world, long noiseSeed, long startTicks,
+			EventLog eventLog, int tickCount) {
+		world.clock().setTicks(startTicks);
+		BandShard shard = new BandShard(world, noiseSeed);
+		List<EventLog.Event> events = eventLog.events();
+		int at = 0;
+		List<List<Reception>> frames = new ArrayList<>(tickCount);
+		for (long t = 0; t < tickCount; t++) {
+			while (at < events.size() && events.get(at).tick() <= t) {
+				EventLog.Event event = events.get(at++);
+				if (event.type() == EventLog.Type.PUT) {
+					shard.putStationSilently(event.station());
+				} else {
+					shard.removeStationSilently(event.station().id());
+				}
+			}
+			frames.add(shard.tick());
+		}
+		return frames;
 	}
 
 	private record Decoded(double[] audio, double snrDb, double signalPowerDbm, boolean squelched) {

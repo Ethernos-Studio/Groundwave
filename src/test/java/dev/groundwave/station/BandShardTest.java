@@ -11,6 +11,7 @@ import dev.groundwave.space.TerrainProvider;
 import dev.groundwave.space.Vector3;
 import dev.groundwave.space.WorldClock;
 import java.util.UUID;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class BandShardTest {
@@ -108,6 +109,28 @@ class BandShardTest {
 		assertEquals(x.length, y.length);
 		for (int i = 0; i < x.length; i++) {
 			assertEquals(x[i], y[i], 0.0);
+		}
+	}
+
+	@Test
+	void recordedEventLogReplaysEveryAudioSampleExactly() {
+		BandShard original = new BandShard(world(), 77L);
+		UUID txId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+		UUID rxId = UUID.fromString("00000000-0000-0000-0000-000000000002");
+		original.putStation(new VirtualStation(txId, "Q1TX", new Vector3(0, 68, 0), FREQ, 5.0, true, tone(1000)));
+		original.putStation(new VirtualStation(rxId, "Q1RX", new Vector3(100, 68, 0), FREQ, 5.0, false, tone(1000)));
+		List<BandShard.Reception> liveFrame0 = original.tick();
+		List<BandShard.Reception> liveFrame1 = original.tick();
+		List<List<BandShard.Reception>> replay = BandShard.replay(world(), 77L, 6000L, original.eventLog(), 2);
+		for (int frame = 0; frame < 2; frame++) {
+			double[] live = (frame == 0 ? liveFrame0 : liveFrame1).stream()
+				.filter(r -> r.receiverId().equals(rxId)).findFirst().orElseThrow().audio();
+			double[] copy = replay.get(frame).stream()
+				.filter(r -> r.receiverId().equals(rxId)).findFirst().orElseThrow().audio();
+			assertEquals(live.length, copy.length);
+			for (int i = 0; i < live.length; i++) {
+				assertEquals(live[i], copy[i], 0.0);
+			}
 		}
 	}
 }
