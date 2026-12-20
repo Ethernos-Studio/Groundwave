@@ -6,6 +6,10 @@ public record Vector3(double x, double y, double z) {
 		return new Vector3(x + other.x, y + other.y, z + other.z);
 	}
 
+	public Vector3 add(double dx, double dy, double dz) {
+		return new Vector3(x + dx, y + dy, z + dz);
+	}
+
 	public Vector3 subtract(Vector3 other) {
 		return new Vector3(x - other.x, y - other.y, z - other.z);
 	}
