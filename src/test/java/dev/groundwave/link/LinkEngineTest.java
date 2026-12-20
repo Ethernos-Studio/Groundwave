@@ -40,7 +40,7 @@ class LinkEngineTest {
 		assertTrue(report.supported());
 		assertEquals("VHF/UHF", report.model());
 		assertEquals(0, report.hops());
-		assertTrue(report.pathLossDb() >= report.freeSpaceDb());
+		assertTrue(report.pathLossDb() > 0.0);
 		assertTrue(report.receivedPowerDbm() < 30.0);
 		assertEquals(report.receivedPowerDbm() - report.noiseFloorDbm(), report.snrDb(), 1.0e-9);
 		assertTrue(report.explanation().contains("P.526"));

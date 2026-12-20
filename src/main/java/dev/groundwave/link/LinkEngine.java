@@ -5,6 +5,7 @@ import dev.groundwave.noise.ReceiverNoise;
 import dev.groundwave.propagation.Atmosphere;
 import dev.groundwave.propagation.Deygout;
 import dev.groundwave.propagation.FresnelDiffraction;
+import dev.groundwave.propagation.GroundReflection;
 import dev.groundwave.propagation.RfDetail;
 import dev.groundwave.propagation.SmoothEarthDiffraction;
 import dev.groundwave.rf.RadioPhysics;
@@ -100,9 +101,16 @@ public final class LinkEngine {
 		}
 		double deygout = Deygout.lossDb(profile, frequencyHz);
 		double diffraction = Math.max(deygout, smooth);
+		double reflectionGain = 0.0;
+		if (horizontal <= FresnelDiffraction.radioHorizonMeters(h1, h2, k)) {
+			int midX = (int)Math.floor((request.tx().x() + request.rx().x()) * 0.5);
+			int midZ = (int)Math.floor((request.tx().z() + request.rx().z()) * 0.5);
+			reflectionGain = GroundReflection.reflectionGainDb(
+				reflectionMaterial(terrain.surface(midX, midZ)), frequencyHz, horizontal, h1, h2, 0.2);
+		}
 		double rain = RfDetail.rainLoss(frequencyHz / 1_000_000.0, distance, request.thunder() > 0.0);
 		double free = FresnelDiffraction.freeSpaceLossDb(distance, frequencyHz);
-		double pathLoss = free + diffraction + rain;
+		double pathLoss = free + diffraction - reflectionGain + rain;
 		double received = RadioPhysics.wattsDbm(request.transmitPowerWatts())
 			- pathLoss + request.txGainDbi() + request.rxGainDbi();
 		String explanation = String.format(java.util.Locale.ROOT,
@@ -110,6 +118,15 @@ public final class LinkEngine {
 			h1, h2, deygout, smooth, rain, noiseFloor);
 		return new LinkReport(true, "VHF/UHF", distance, pathLoss, free, diffraction, rain,
 			noiseFloor, received, received - noiseFloor, 0, explanation);
+	}
+
+	private static GroundReflection.Material reflectionMaterial(RfDetail.Ground ground) {
+		return switch (ground) {
+			case SEA, FRESH -> GroundReflection.WATER;
+			case DRY -> GroundReflection.SAND;
+			case BUILT -> GroundReflection.ROCK;
+			case SOIL -> GroundReflection.GRASS;
+		};
 	}
 
 	private static double heightAboveGround(TerrainProvider terrain, Vector3 point) {
