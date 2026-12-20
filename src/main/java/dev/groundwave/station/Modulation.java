@@ -5,7 +5,8 @@ public enum Modulation {
 	FM(15_000.0, 5_000.0),
 	USB(2_400.0, 0.0),
 	LSB(2_400.0, 0.0),
-	AM(8_000.0, 0.0);
+	AM(8_000.0, 0.0),
+	CW(500.0, 0.0);
 
 	private final double ifBandwidthHz;
 	private final double deviationHz;

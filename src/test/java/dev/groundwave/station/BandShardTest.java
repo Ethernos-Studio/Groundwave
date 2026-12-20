@@ -66,6 +66,23 @@ class BandShardTest {
 	}
 
 	@Test
+	void cwKeyingIsDecodedToServerSidetone() {
+		BandShard shard = new BandShard(world(), 1234L);
+		UUID txId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+		UUID rxId = UUID.fromString("00000000-0000-0000-0000-000000000002");
+		double[] keying = new double[BandShard.FRAME_SAMPLES];
+		for (int i = 0; i < 1200; i++) keying[i] = 1.0;
+		shard.putStation(new VirtualStation(txId, "Q1TX", new Vector3(0, 68, 0), FREQ, 5.0, true, keying,
+			Modulation.CW));
+		shard.putStation(new VirtualStation(rxId, "Q1RX", new Vector3(100, 68, 0), FREQ, 5.0, false, keying,
+			Modulation.CW));
+		var result = shard.tick().stream().filter(r -> r.receiverId().equals(rxId)).findFirst().orElseThrow();
+		assertFalse(result.squelched());
+		assertTrue(rms(result.audio()) > 0.002);
+		assertTrue(result.bestLink() != null);
+	}
+
+	@Test
 	void frequencyOffsetStackIsFilteredAndSquelched() {
 		BandShard shard = new BandShard(world(), 1234L);
 		UUID txId = UUID.fromString("00000000-0000-0000-0000-000000000001");

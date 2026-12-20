@@ -7,6 +7,7 @@ import dev.groundwave.core.signal.AmBaseband;
 import dev.groundwave.core.signal.Awgn;
 import dev.groundwave.core.signal.Complex;
 import dev.groundwave.core.signal.ComplexLowPass;
+import dev.groundwave.core.signal.CwBaseband;
 import dev.groundwave.core.signal.FmBaseband;
 import dev.groundwave.core.signal.SsbBaseband;
 import dev.groundwave.link.LinkEngine;
@@ -97,6 +98,7 @@ public final class BandShard {
 					case USB -> SsbBaseband.modulate(audio, SAMPLE_RATE, offsetHz, true);
 					case LSB -> SsbBaseband.modulate(audio, SAMPLE_RATE, offsetHz, false);
 					case AM -> AmBaseband.modulate(audio, SAMPLE_RATE, offsetHz, 0.8);
+					case CW -> CwBaseband.modulate(audio, SAMPLE_RATE, offsetHz);
 				};
 				double amplitude = RfMath.amplitudeForComplexPowerDbm(link.receivedPowerDbm());
 				for (int i = 0; i < baseband.length; i++) {
@@ -161,9 +163,11 @@ public final class BandShard {
 			boolean open = squelch.update(snrDb);
 			double[] audio = new double[filtered.length];
 			if (open) {
-				audio = mode == Modulation.AM
-					? AmBaseband.demodulate(filtered, 0.8)
-					: SsbBaseband.demodulate(filtered, SAMPLE_RATE, 0.0);
+				audio = switch (mode) {
+					case AM -> AmBaseband.demodulate(filtered, 0.8);
+					case CW -> CwBaseband.demodulate(filtered, SAMPLE_RATE, CwBaseband.SIDETONE_HZ);
+					default -> SsbBaseband.demodulate(filtered, SAMPLE_RATE, 0.0);
+				};
 			}
 			return new Decoded(audio, snrDb, RfMath.complexPowerDbm(totalPower), !open);
 		}

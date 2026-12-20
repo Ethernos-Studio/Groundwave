@@ -19,6 +19,7 @@ Groundwave 是面向 Minecraft 无线电模组的纯 Java 射频/传播仿真依
 - `dev.groundwave.station.Modulation`：BandShard 按模式选择 FM/USB/LSB/AM 基带调制和对应 IF 带宽/解调器
 - `dev.groundwave.audio`：HamRadio 兼容的 AGC、16 kHz IF 滤波器、Hilbert/SSB 复混频、CW 侧音包络、脉冲/爆裂噪声、信道准入规则
 - `dev.groundwave.core.signal.SsbBaseband`：FFT 解析信号 SSB（USB/LSB）调制与解调，零填充自动处理任意帧长
+- `dev.groundwave.core.signal.CwBaseband`：5 ms 键控包络、服务器侧 BFO/700 Hz 侧音解调；已接入 BandShard CW 模式
 
 ## 坐标
 
