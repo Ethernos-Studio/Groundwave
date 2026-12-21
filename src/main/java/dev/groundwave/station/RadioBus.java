@@ -48,7 +48,7 @@ public final class RadioBus {
 			result.add(new BusReception(reception.receiverId(),
 				sourceOf(reception.receiverId()).orElse("unknown"), reception.callsign(),
 				reception.audio(), reception.snrDb(), reception.signalPowerDbm(),
-				reception.squelched(), reception.bestLink()));
+				reception.squelched(), reception.bestLink(), reception.transmitterId()));
 		}
 		return result;
 	}
@@ -58,6 +58,7 @@ public final class RadioBus {
 	}
 
 	public record BusReception(UUID receiverId, String receiverSource, String callsign, double[] audio,
-			double snrDb, double signalPowerDbm, boolean squelched, dev.groundwave.link.LinkReport bestLink) {
+			double snrDb, double signalPowerDbm, boolean squelched, dev.groundwave.link.LinkReport bestLink,
+			UUID transmitterId) {
 	}
 }

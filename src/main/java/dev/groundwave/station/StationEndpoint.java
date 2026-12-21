@@ -10,7 +10,7 @@ import java.util.UUID;
  */
 public record StationEndpoint(UUID id, String source, String callsign, Vector3 position,
 		long frequencyHz, Modulation mode, double txPowerWatts, double txGainDbi, double rxGainDbi,
-		boolean transmitting, double[] audio, double weather, double thunder) {
+		boolean transmitting, double[] audio, double weather, double thunder, boolean receiving) {
 	public StationEndpoint {
 		if (id == null || source == null || source.isBlank() || callsign == null || position == null
 			|| !(frequencyHz > 0.0) || !(txPowerWatts > 0.0) || mode == null) {
@@ -21,6 +21,13 @@ public record StationEndpoint(UUID id, String source, String callsign, Vector3 p
 
 	public VirtualStation toVirtualStation() {
 		return new VirtualStation(id, callsign, position, frequencyHz, txPowerWatts, txGainDbi, rxGainDbi,
-			transmitting, audio, weather, thunder, mode);
+			transmitting, audio, weather, thunder, mode, receiving);
+	}
+
+	public StationEndpoint(UUID id, String source, String callsign, Vector3 position,
+			long frequencyHz, Modulation mode, double txPowerWatts, double txGainDbi, double rxGainDbi,
+			boolean transmitting, double[] audio, double weather, double thunder) {
+		this(id, source, callsign, position, frequencyHz, mode, txPowerWatts, txGainDbi, rxGainDbi,
+			transmitting, audio, weather, thunder, true);
 	}
 }

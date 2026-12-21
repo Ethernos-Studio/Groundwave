@@ -25,7 +25,7 @@ class RadioBusInteropTest {
 			tone[i] = 0.4 * Math.sin(2.0 * Math.PI * 1000.0 * i / BandShard.SAMPLE_RATE);
 		}
 		bus.put(new StationEndpoint(skyfield, "skyfield", "SKY-1", new Vector3(0, 68, 0),
-			145_500_000L, Modulation.FM, 5.0, 0.0, 0.0, true, tone, 0.0, 0.0));
+			145_500_000L, Modulation.FM, 5.0, 0.0, 0.0, true, tone, 0.0, 0.0, false));
 		bus.put(new StationEndpoint(hamradio, "hamradio", "HAM-1", new Vector3(1000, 68, 0),
 			145_500_000L, Modulation.FM, 5.0, 0.0, 0.0, false, new double[0], 0.0, 0.0));
 		var receptions = bus.tick();

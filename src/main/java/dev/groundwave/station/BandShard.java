@@ -86,10 +86,14 @@ public final class BandShard {
 		ticks++;
 		ArrayList<Reception> output = new ArrayList<>(stations.size());
 		for (VirtualStation receiver : stations.values()) {
+			if (!receiver.receiving()) {
+				continue;
+			}
 			Modulation mode = receiver.mode();
 			Complex[] baseband = new Complex[FRAME_SAMPLES];
 			java.util.Arrays.fill(baseband, Complex.ZERO);
 			LinkReport bestLink = null;
+			UUID bestTransmitter = null;
 			double bestSignal = Double.NEGATIVE_INFINITY;
 			for (VirtualStation transmitter : stations.values()) {
 				if (transmitter.id().equals(receiver.id()) || !transmitter.transmitting()
@@ -128,6 +132,7 @@ public final class BandShard {
 				if (link.receivedPowerDbm() > bestSignal) {
 					bestSignal = link.receivedPowerDbm();
 					bestLink = link;
+					bestTransmitter = transmitter.id();
 				}
 			}
 			double noiseFloorDbm = ReceiverNoise.floor(receiver.frequencyHz(), (int)Math.round(mode.ifBandwidthHz()),
@@ -139,7 +144,7 @@ public final class BandShard {
 				ignored -> new ModeReceiver(receiver.mode()));
 			Decoded decoded = modeReceiver.receive(baseband, noiseFloorDbm);
 			output.add(new Reception(receiver.id(), receiver.callsign(), decoded.audio(), decoded.snrDb(),
-				decoded.signalPowerDbm(), decoded.squelched(), bestLink));
+				decoded.signalPowerDbm(), decoded.squelched(), bestLink, bestTransmitter));
 		}
 		return output;
 	}
@@ -221,6 +226,6 @@ public final class BandShard {
 	}
 
 	public record Reception(UUID receiverId, String callsign, double[] audio, double snrDb,
-			double signalPowerDbm, boolean squelched, LinkReport bestLink) {
+			double signalPowerDbm, boolean squelched, LinkReport bestLink, UUID transmitterId) {
 	}
 }

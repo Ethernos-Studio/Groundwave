@@ -10,7 +10,7 @@ import java.util.UUID;
  */
 public record VirtualStation(UUID id, String callsign, Vector3 position, long frequencyHz,
 		double transmitPowerWatts, double txGainDbi, double rxGainDbi, boolean transmitting,
-		double[] audio, double weather, double thunder, Modulation mode) {
+		double[] audio, double weather, double thunder, Modulation mode, boolean receiving) {
 	public VirtualStation {
 		if (id == null || callsign == null || position == null || !(frequencyHz > 0.0)
 			|| !(transmitPowerWatts > 0.0)) {
@@ -23,12 +23,19 @@ public record VirtualStation(UUID id, String callsign, Vector3 position, long fr
 	public VirtualStation(UUID id, String callsign, Vector3 position, long frequencyHz,
 			double transmitPowerWatts, boolean transmitting, double[] audio) {
 		this(id, callsign, position, frequencyHz, transmitPowerWatts, 0.0, 0.0, transmitting, audio, 0.0, 0.0,
-			Modulation.FM);
+			Modulation.FM, true);
 	}
 
 	public VirtualStation(UUID id, String callsign, Vector3 position, long frequencyHz,
 			double transmitPowerWatts, boolean transmitting, double[] audio, Modulation mode) {
 		this(id, callsign, position, frequencyHz, transmitPowerWatts, 0.0, 0.0, transmitting, audio, 0.0, 0.0,
-			mode);
+			mode, true);
+	}
+
+	public VirtualStation(UUID id, String callsign, Vector3 position, long frequencyHz,
+			double transmitPowerWatts, double txGainDbi, double rxGainDbi, boolean transmitting,
+			double[] audio, double weather, double thunder, Modulation mode) {
+		this(id, callsign, position, frequencyHz, transmitPowerWatts, txGainDbi, rxGainDbi, transmitting,
+			audio, weather, thunder, mode, true);
 	}
 }
