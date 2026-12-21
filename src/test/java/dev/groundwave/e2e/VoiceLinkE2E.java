@@ -50,6 +50,14 @@ public final class VoiceLinkE2E {
 			"VOICE samples=%d rmsIn=%.5f rmsOut=%.5f peakOut=%.5f clipped=%d corr=%.4f envelopeCorr=%.4f%n",
 			output.length, rms(input16), rms(output), peak(output), clipped(output),
 			correlation(input16, output), envelopeCorrelation(input16, output));
+		double[] micOutput = runVoiceMicJitter(voice48);
+		String micOut = args[2].replace(".wav", "-mic-jitter.wav");
+		write16k(new File(micOut), micOutput);
+		double[] micInput16 = AudioResampler.linear(voice48, micOutput.length);
+		System.out.printf(java.util.Locale.ROOT,
+			"VOICE_MIC_JITTER samples=%d rmsIn=%.5f rmsOut=%.5f peak=%.5f clipped=%d corr=%.4f envelopeCorr=%.4f%n",
+			micOutput.length, rms(micInput16), rms(micOutput), peak(micOutput), clipped(micOutput),
+			correlation(micInput16, micOutput), envelopeCorrelation(micInput16, micOutput));
 
 		double[] sstv48 = read48k(new File(args[1]));
 		printSstv("direct16k", decodeDirect(sstv48));
@@ -60,6 +68,47 @@ public final class VoiceLinkE2E {
 		printSstv("fm_receiver_46k_noisy", decodeFmReceiverNoisy(sstv48));
 		printSstv("bandshard16k_raw", runSstvRaw(sstv48));
 		printSstv("bandshard16k_client", runSstv(sstv48));
+	}
+
+	private static double[] runVoiceMicJitter(double[] voice48) {
+		int[] tick = new int[1];
+		BandShard shard = newShard(tick);
+		dev.groundwave.audio.MicFramer framer = new dev.groundwave.audio.MicFramer(2400, 4);
+		dev.groundwave.audio.Agc micAgc = new dev.groundwave.audio.Agc(8.0, 220.0, 10.0, 48_000);
+		WithHemisphere client = new WithHemisphere();
+		List<Double> out = new ArrayList<>();
+		// Mic packets are produced one 50 ms frame at a time but delivered with
+		// network jitter: sometimes 0, 1 or 2 frames in a server tick.
+		int nextFrame = 0;
+		int[] delivery = {0, 2, 1, 1, 2, 0, 1, 1};
+		long gameTick = 0;
+		while (nextFrame * 2400 < voice48.length) {
+			int count = delivery[(int)(gameTick % delivery.length)];
+			for (int n = 0; n < count && nextFrame * 2400 < voice48.length; n++, nextFrame++) {
+				double[] frame = new double[2400];
+				int from = nextFrame * 2400;
+				int len = Math.min(2400, voice48.length - from);
+				for (int i = 0; i < len; i++) frame[i] = micAgc.apply(voice48[from + i]);
+				framer.accept(frame, gameTick);
+			}
+			double[] audio = framer.next(gameTick, 10);
+			if (audio == null) audio = new double[2400];
+			shard.updateStation(new VirtualStation(TX, "SKY", new Vector3(0, 68, 0), HZ, 5.0,
+				0.0, 0.0, true, audio, 0.0, 0.0, Modulation.FM, false));
+			shard.updateStation(new VirtualStation(RX, "RX", new Vector3(1000, 68, 0), HZ, 5.0,
+				0.0, 0.0, false, new double[0], 0.0, 0.0, Modulation.FM, true));
+			var receptions = shard.tick();
+			var rx = receptions.stream().filter(r -> r.receiverId().equals(RX)).findFirst().orElse(null);
+			if (rx != null) {
+				client.pushToHamradio(AudioResampler.linear(rx.audio(), 800),
+					rx.bestLink() == null ? -80.0 : rx.bestLink().receivedPowerDbm());
+				for (double sample : client.drained16()) out.add(sample);
+			}
+			gameTick++;
+		}
+		double[] result = new double[out.size()];
+		for (int i = 0; i < result.length; i++) result[i] = out.get(i);
+		return result;
 	}
 
 	private static SstvModem.Image decodeFmReceiverNoisy(double[] sstv48) {
