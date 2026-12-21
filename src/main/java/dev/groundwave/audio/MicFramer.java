@@ -17,6 +17,9 @@ public final class MicFramer {
 	private int size;
 	private long frameTick = Long.MIN_VALUE;
 	private long lastInputTick = Long.MIN_VALUE;
+	private long acceptedSamples;
+	private long underrunSamples;
+	private long overflowSamples;
 
 	public MicFramer(int frameSamples, int capacityFrames) {
 		if (frameSamples <= 0 || capacityFrames <= 0) throw new IllegalArgumentException("invalid framer sizing");
@@ -31,9 +34,11 @@ public final class MicFramer {
 			if (size == queue.length) {
 				head = (head + 1) % queue.length;
 				size--;
+				overflowSamples++;
 			}
 			queue[(head + size) % queue.length] = sample;
 			size++;
+			acceptedSamples++;
 		}
 		lastInputTick = gameTick;
 	}
@@ -44,7 +49,12 @@ public final class MicFramer {
 		if (frameTick != gameTick) {
 			frameTick = gameTick;
 			for (int i = 0; i < frameSamples; i++) {
-				current[i] = size == 0 ? 0.0 : take();
+				if (size == 0) {
+					current[i] = 0.0;
+					underrunSamples++;
+				} else {
+					current[i] = take();
+				}
 			}
 		}
 		return current.clone();
@@ -64,5 +74,21 @@ public final class MicFramer {
 		head = (head + 1) % queue.length;
 		size--;
 		return value;
+	}
+
+	public int queuedSamples() {
+		return size;
+	}
+
+	public long acceptedSamples() {
+		return acceptedSamples;
+	}
+
+	public long underrunSamples() {
+		return underrunSamples;
+	}
+
+	public long overflowSamples() {
+		return overflowSamples;
 	}
 }

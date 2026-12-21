@@ -24,3 +24,13 @@ Skyfield `sstv-martin1.wav`:
 The runner intentionally keeps the real BandShard link/noise/resample/client
 filter/AGC calls so regressions such as the 2400→800 endpoint-resampler
 clock jump are caught without launching two clients.
+
+## Microphone caveat
+
+The `VOICE_MIC_JITTER` section adds a synthetic 0/1/2-frame-per-tick delivery
+pattern before `MicFramer`. It is a DSP regression stress test, not a model of
+the real Java Sound capture and Minecraft packet scheduling. It did not match
+the in-game microphone result; use actual client/server logs
+(`RadioMic:`, `Skyfield tx`, `RadioInterop captureFrames=`) to diagnose the
+real path. The in-game fix is the FIFO `MicFramer` in Skyfield; listening to
+the generated WAV alone is not proof of gameplay equivalence.
