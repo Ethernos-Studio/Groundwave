@@ -70,3 +70,17 @@ but actual in-game audio/level verification is still outstanding.
 The current RadioBus is the pure Java contract and a tested single-node
 loopback; the reflection bridge above is the first Minecraft integration seam
 for "Skyfield transmits, HamRadio receives".
+
+## Packaging and shared state
+
+Groundwave is now its own Fabric library mod (`groundwave`), installed as
+`groundwave-0.2.0-SNAPSHOT.jar`. Skyfield and HamRadio depend on it instead of
+bundling private nested copies, so static state such as
+`PropagationProfile.current` and `RadioBus` is shared once per JVM. The bus
+noise seed contract is `RadioBus.BUS_NOISE_SEED` (`0x47574C494E4B`, ASCII
+"GWLINK").
+
+FM modulation is stateful (`FmModulator`) across 50 ms frames. Resetting the
+carrier phase at each frame boundary produced a 20 Hz click/buzz on held
+tones and broke timing-sensitive SSTV reception; both Skyfield's receiver and
+BandShard now carry phase across frames.

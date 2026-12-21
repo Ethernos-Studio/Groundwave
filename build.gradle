@@ -32,6 +32,12 @@ test {
 	useJUnitPlatform()
 }
 
+processResources {
+	filesMatching('fabric.mod.json') {
+		expand version: project.version
+	}
+}
+
 publishing {
 	publications {
 		mavenJava(MavenPublication) {

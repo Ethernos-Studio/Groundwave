@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "groundwave",
+  "version": "${version}",
+  "name": "Groundwave Radio Core",
+  "description": "Shared server-authoritative radio propagation and audio kernel for Skyfield and HamRadio.",
+  "license": "Apache-2.0",
+  "environment": "*",
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "java": ">=25"
+  }
+}

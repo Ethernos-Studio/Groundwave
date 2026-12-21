@@ -76,8 +76,7 @@ ported pure changes:
   `AIWorkspace/hamradio-3.2.0`, added the Groundwave composite dependency and
   replaced package-private `radio.LinkMath` arithmetic with the Groundwave
   implementation. `compileJava`, `radioSelfTest`, `build` and
-  `verifyReleaseContents` pass; the built JAR embeds
-  `META-INF/jars/groundwave-0.2.0-SNAPSHOT.jar`.
+  `verifyReleaseContents` pass.
 - Expanded the HamRadio source adapter to delegate `RadioPhysics`/`LinkMath`,
   `RainAttenuation`, `TunerMatch`, `Instrument`, `CwTone`, `DelaySpread` and
   `ComplexMixer` to Groundwave while retaining the original HamRadio class and
@@ -86,6 +85,10 @@ ported pure changes:
   `RfDetail` profile conductivity. HamRadio's `ReceiverNoise` and `RfDetail`
   now delegate to Groundwave; HamRadio `RadioServer.propagationProfile()` also
   mirrors the loaded JSON profile into Groundwave's `PropagationProfile.current`.
+- Groundwave packaging is now a standalone Fabric library mod; Skyfield and
+  HamRadio declare it as a dependency and no longer nest private copies of
+  `dev.groundwave.*`. HamRadio's cross-mod bridge caches the resolved
+  reflection methods and uses the shared `RadioBus.BUS_NOISE_SEED` contract.
 - `PropagationProfile` — data-driven man-made/noise/atmosphere/ground/ionosphere
   profiles with the 3.2.0 default (3.1.0) values; `SpaceWeather`, `Ionosphere`
   and layer heights now read the profile

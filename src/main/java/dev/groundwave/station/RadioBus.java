@@ -15,6 +15,8 @@ import java.util.UUID;
  * Minecraft adapters will use for Skyfield <-> HamRadio interoperation.
  */
 public final class RadioBus {
+	/** Shared seed contract for adapters using the same radio bus. */
+	public static final long BUS_NOISE_SEED = 0x47574C494E4BL;
 	private final BandShard shard;
 	private final Map<UUID, StationEndpoint> endpoints = new LinkedHashMap<>();
 

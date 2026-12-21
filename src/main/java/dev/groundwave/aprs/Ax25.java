@@ -1,5 +1,7 @@
 /*
- * Decompiled with CFR 0.152.
+ * Recovered by CFR decompilation from the corresponding HamRadio 3.1/3.2 JAR.
+ * Treat as recovered source: do not change logic here without a golden
+ * regression test and an upstream-source comparison.
  */
 package dev.groundwave.aprs;
 
