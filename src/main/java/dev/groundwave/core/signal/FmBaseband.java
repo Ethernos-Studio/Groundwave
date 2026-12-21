@@ -16,13 +16,7 @@ public final class FmBaseband {
 	 * @param offsetHz   transmitter carrier offset from the receiver centre, Hz
 	 */
 	public static Complex[] modulate(double[] audio, double sampleRate, double deviationHz, double offsetHz) {
-		Complex[] out = new Complex[audio.length];
-		double phase = 0.0;
-		for (int i = 0; i < audio.length; i++) {
-			phase += 2.0 * Math.PI * (deviationHz * audio[i] + offsetHz) / sampleRate;
-			out[i] = Complex.expJ(phase);
-		}
-		return out;
+		return new FmModulator().modulate(audio, sampleRate, deviationHz, offsetHz);
 	}
 
 	/**

@@ -9,6 +9,7 @@ import dev.groundwave.core.signal.Complex;
 import dev.groundwave.core.signal.ComplexLowPass;
 import dev.groundwave.core.signal.CwBaseband;
 import dev.groundwave.core.signal.FmBaseband;
+import dev.groundwave.core.signal.FmModulator;
 import dev.groundwave.core.signal.SsbBaseband;
 import dev.groundwave.event.EventLog;
 import dev.groundwave.link.LinkEngine;
@@ -41,6 +42,7 @@ public final class BandShard {
 	private final long noiseSeed;
 	private final Map<UUID, VirtualStation> stations = new LinkedHashMap<>();
 	private final Map<UUID, ModeReceiver> receivers = new LinkedHashMap<>();
+	private final Map<UUID, Map<UUID, FmModulator>> fmModulators = new LinkedHashMap<>();
 	private final EventLog eventLog = new EventLog();
 	private long ticks;
 
@@ -71,6 +73,10 @@ public final class BandShard {
 	private void removeStationSilently(UUID id) {
 		stations.remove(id);
 		receivers.remove(id);
+		fmModulators.remove(id);
+		for (Map<UUID, FmModulator> modulators : fmModulators.values()) {
+			modulators.remove(id);
+		}
 	}
 
 	public EventLog eventLog() {
@@ -119,7 +125,9 @@ public final class BandShard {
 					audio = padded;
 				}
 				Complex[] signal = switch (mode) {
-					case FM -> FmBaseband.modulate(audio, SAMPLE_RATE, DEVIATION_HZ, offsetHz);
+					case FM -> fmModulators.computeIfAbsent(receiver.id(), key -> new LinkedHashMap<>())
+						.computeIfAbsent(transmitter.id(), key -> new FmModulator())
+						.modulate(audio, SAMPLE_RATE, DEVIATION_HZ, offsetHz);
 					case USB -> SsbBaseband.modulate(audio, SAMPLE_RATE, offsetHz, true);
 					case LSB -> SsbBaseband.modulate(audio, SAMPLE_RATE, offsetHz, false);
 					case AM -> AmBaseband.modulate(audio, SAMPLE_RATE, offsetHz, 0.8);
