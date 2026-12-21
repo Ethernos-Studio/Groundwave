@@ -35,6 +35,7 @@ public final class BandShard {
 	public static final int FRAME_SAMPLES = 2_400;
 	public static final double DEVIATION_HZ = 5_000.0;
 	public static final int IF_BANDWIDTH_HZ = 15_000;
+	private static final int FM_AUDIO_IF_HZ = 46_000;
 	private static final double SQUELCH_DB = 8.0;
 	private static final double HYSTERESIS_DB = 2.0;
 
@@ -195,7 +196,12 @@ public final class BandShard {
 		private ModeReceiver(Modulation mode) {
 			this.mode = mode;
 			if (mode == Modulation.FM) {
-				this.fm = new FmReceiver(SAMPLE_RATE, DEVIATION_HZ, (int)Math.round(mode.ifBandwidthHz()),
+				// Keep the audio path wide enough for the 5 kHz deviation plus
+				// SSTV/data sidebands. The three-pole ComplexLowPass at 7.5 kHz
+				// otherwise removed 4-7 dB of those sidebands and broke SSTV
+				// decoding even with perfect SNR.
+				this.fm = new FmReceiver(SAMPLE_RATE, DEVIATION_HZ,
+					Math.max((int)Math.round(mode.ifBandwidthHz()), FM_AUDIO_IF_HZ),
 					SQUELCH_DB, HYSTERESIS_DB, 1024);
 				this.ifFilter = null;
 				this.squelch = null;

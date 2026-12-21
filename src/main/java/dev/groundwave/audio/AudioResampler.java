@@ -13,7 +13,11 @@ public final class AudioResampler {
 			java.util.Arrays.fill(output, input[0]);
 			return output;
 		}
-		double scale = (input.length - 1.0) / Math.max(1, outputLength - 1.0);
+		// Frame-stream resampling must preserve the clock at frame boundaries.
+		// Using (input.length - 1)/(output.length - 1) makes a 2400→800 frame
+		// advance 3.0025 input samples per output sample and then jump back to
+		// input[0] on the next frame: a phase glitch every 50 ms, fatal to SSTV.
+		double scale = input.length / (double)outputLength;
 		for (int i = 0; i < outputLength; i++) {
 			double position = i * scale;
 			int left = (int)Math.floor(position);
