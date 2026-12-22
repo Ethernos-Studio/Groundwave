@@ -45,4 +45,15 @@ public final class GroundPlaneGeometry {
 		double gamma = Math.sqrt((rMinus * rMinus + x * x) / (rPlus * rPlus + x * x));
 		return (1.0 + gamma) / Math.max(1.0e-12, 1.0 - gamma);
 	}
+
+	/**
+	 * Vertical ground-plane elevation pattern. The upper hemisphere follows the
+	 * half-wave dipole elevation shape, scaled to this model's peak gain;
+	 * directions below the ground plane are strongly attenuated.
+	 */
+	public double gainDbiToward(double dx, double dy, double dz) {
+		if (dy < -1.0e-6) return -120.0;
+		double relative = HalfWaveDipole.gainDbi(dx, Math.abs(dy), dz) - HalfWaveDipole.MAX_GAIN_DBI;
+		return Math.max(-120.0, gainDbi + relative);
+	}
 }
