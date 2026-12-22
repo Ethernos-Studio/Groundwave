@@ -38,6 +38,7 @@ public final class BandShard {
 	private static final int FM_AUDIO_IF_HZ = 46_000;
 	private static final double SQUELCH_DB = 8.0;
 	private static final double HYSTERESIS_DB = 2.0;
+	private static final double FM_CAPTURE_RATIO_DB = 6.0;
 
 	private final VirtualWorld world;
 	private final long noiseSeed;
@@ -93,7 +94,7 @@ public final class BandShard {
 		ticks++;
 		ArrayList<Reception> output = new ArrayList<>(stations.size());
 		for (VirtualStation receiver : stations.values()) {
-			if (!receiver.receiving()) {
+			if (!receiver.receiving() || receiver.transmitting()) {
 				continue;
 			}
 			Modulation mode = receiver.mode();
@@ -102,6 +103,7 @@ public final class BandShard {
 			LinkReport bestLink = null;
 			UUID bestTransmitter = null;
 			double bestSignal = Double.NEGATIVE_INFINITY;
+			List<Candidate> candidates = new ArrayList<>();
 			for (VirtualStation transmitter : stations.values()) {
 				if (transmitter.id().equals(receiver.id()) || !transmitter.transmitting()
 					|| transmitter.mode() != mode) {
@@ -125,6 +127,15 @@ public final class BandShard {
 					System.arraycopy(audio, 0, padded, 0, Math.min(audio.length, FRAME_SAMPLES));
 					audio = padded;
 				}
+				candidates.add(new Candidate(transmitter, link, offsetHz, audio,
+					RfMath.amplitudeForComplexPowerDbm(link.receivedPowerDbm())));
+			}
+			List<Candidate> selected = mode == Modulation.FM ? selectFmCapture(candidates) : candidates;
+			for (Candidate candidate : selected) {
+				VirtualStation transmitter = candidate.transmitter();
+				LinkReport link = candidate.link();
+				double[] audio = candidate.audio();
+				long offsetHz = candidate.offsetHz();
 				Complex[] signal = switch (mode) {
 					case FM -> fmModulators.computeIfAbsent(receiver.id(), key -> new LinkedHashMap<>())
 						.computeIfAbsent(transmitter.id(), key -> new FmModulator())
@@ -134,7 +145,7 @@ public final class BandShard {
 					case AM -> AmBaseband.modulate(audio, SAMPLE_RATE, offsetHz, 0.8);
 					case CW -> CwBaseband.modulate(audio, SAMPLE_RATE, offsetHz);
 				};
-				double amplitude = RfMath.amplitudeForComplexPowerDbm(link.receivedPowerDbm());
+				double amplitude = candidate.amplitude();
 				for (int i = 0; i < baseband.length; i++) {
 					baseband[i] = baseband[i].add(signal[i].scale(amplitude));
 				}
@@ -156,6 +167,38 @@ public final class BandShard {
 				decoded.signalPowerDbm(), decoded.squelched(), bestLink, bestTransmitter));
 		}
 		return output;
+	}
+
+	/**
+	 * FM capture effect for co-channel transmitters. If the strongest signal
+	 * exceeds the combined rest by 6 dB it captures the detector; otherwise all
+	 * signals interfere. A deterministic ±2 Hz oscillator offset prevents two
+	 * nominally identical carriers from adding as one clean phasor.
+	 */
+	private static List<Candidate> selectFmCapture(List<Candidate> all) {
+		if (all.size() <= 1) return all;
+		Candidate strongest = null;
+		double strongestPower = 0.0, totalPower = 0.0;
+		for (Candidate candidate : all) {
+			double power = Math.pow(10.0, candidate.link().receivedPowerDbm() / 10.0);
+			totalPower += power;
+			if (power > strongestPower) {
+				strongestPower = power;
+				strongest = candidate;
+			}
+		}
+		double restPower = Math.max(0.0, totalPower - strongestPower);
+		if (strongest != null && restPower > 0.0
+			&& 10.0 * Math.log10(strongestPower / restPower) >= FM_CAPTURE_RATIO_DB) {
+			return List.of(strongest);
+		}
+		List<Candidate> interfered = new ArrayList<>(all.size());
+		for (Candidate candidate : all) {
+			long offset = Math.floorMod(candidate.transmitter().id().getLeastSignificantBits(), 5L) - 2L;
+			interfered.add(new Candidate(candidate.transmitter(), candidate.link(),
+				candidate.offsetHz() + offset, candidate.audio(), candidate.amplitude()));
+		}
+		return interfered;
 	}
 
 	/**
@@ -241,5 +284,9 @@ public final class BandShard {
 
 	public record Reception(UUID receiverId, String callsign, double[] audio, double snrDb,
 			double signalPowerDbm, boolean squelched, LinkReport bestLink, UUID transmitterId) {
+	}
+
+	private record Candidate(VirtualStation transmitter, LinkReport link, long offsetHz,
+			double[] audio, double amplitude) {
 	}
 }
