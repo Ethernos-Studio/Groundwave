@@ -53,4 +53,16 @@ class LinkEngineTest {
 		assertTrue(!invalid.supported());
 		assertTrue(invalid.explanation().contains("invalid"));
 	}
+
+	@Test
+	void vhfDiffractionIsCappedAndNotDoubleCounted() {
+		SimpleVirtualWorld world = world(6000L);
+		LinkRequest far = new LinkRequest(new Vector3(0, -59, 0), new Vector3(100_000, -59, 0),
+			145_500_000L, 5.0, 0.0, 0.0, 15_000, 0.0, 0.0);
+		LinkReport report = LinkEngine.evaluate(world, far);
+		assertTrue(report.supported());
+		// FSPL at 100 km / 145.5 MHz is about 115.7 dB. Diffraction must not add
+		// hundreds of dB on top of it.
+		assertTrue(report.pathLossDb() < 220.0, "VHF loss is over-estimated: " + report.pathLossDb());
+	}
 }

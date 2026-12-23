@@ -22,7 +22,7 @@ public final class Deygout {
 			return 0.0;
 		}
 		double wavelength = FresnelDiffraction.wavelengthMeters(frequencyHz);
-		return recurse(profile, 0, profile.size() - 1, wavelength, 0);
+		return Math.min(90.0, recurse(profile, 0, profile.size() - 1, wavelength, 0));
 	}
 
 	private static double recurse(List<ProfilePoint> profile, int first, int last, double wavelength, int depth) {

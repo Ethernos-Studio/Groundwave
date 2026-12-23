@@ -8,6 +8,8 @@ package dev.groundwave.propagation;
  */
 public final class SmoothEarthDiffraction {
 	public static final double EFFECTIVE_EARTH_RADIUS_KM = 6_371.0 * 4.0 / 3.0;
+	/** Beyond this the link is already far below any sane receiver threshold. */
+	public static final double MAX_DIFFRACTION_LOSS_DB = 90.0;
 
 	private SmoothEarthDiffraction() {
 	}
@@ -23,7 +25,7 @@ public final class SmoothEarthDiffraction {
 		double aeKm = 6_371.0 * kFactor;
 		double horizon = FresnelDiffraction.radioHorizonMeters(h1Meters, h2Meters, kFactor);
 		if (distanceMeters >= horizon) {
-			return residueLossDb(distanceMeters, frequencyHz, h1Meters, h2Meters, aeKm);
+			return Math.min(MAX_DIFFRACTION_LOSS_DB, residueLossDb(distanceMeters, frequencyHz, h1Meters, h2Meters, aeKm));
 		}
 
 		// ITU-R P.526-13 §3.2: inside the horizon, find the minimum clearance
@@ -55,7 +57,7 @@ public final class SmoothEarthDiffraction {
 		if (ah <= 0.0) {
 			return 0.0;
 		}
-		return Math.max(0.0, ah * (1.0 - clearance / hReq));
+		return Math.min(MAX_DIFFRACTION_LOSS_DB, Math.max(0.0, ah * (1.0 - clearance / hReq)));
 	}
 
 	/** ITU-R P.526-13 §3.1.1.2 first-residue field strength for a given effective Earth radius. */

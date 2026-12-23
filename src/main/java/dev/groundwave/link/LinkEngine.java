@@ -100,7 +100,12 @@ public final class LinkEngine {
 			profile.add(new Deygout.ProfilePoint(d1, ground + bulge));
 		}
 		double deygout = Deygout.lossDb(profile, frequencyHz);
-		double diffraction = Math.max(deygout, smooth);
+		// Deygout and P.526 are alternative models. A terrain edge that is actually
+		// above the ray takes priority; smooth-Earth is the fallback when the
+		// terrain profile has no blocking edge. Taking the maximum of both
+		// historically double-counted curvature/topography and inflated paths by
+		// hundreds of dB.
+		double diffraction = deygout > 0.0 ? deygout : smooth;
 		double reflectionGain = 0.0;
 		if (horizontal <= FresnelDiffraction.radioHorizonMeters(h1, h2, k)) {
 			int midX = (int)Math.floor((request.tx().x() + request.rx().x()) * 0.5);
@@ -134,13 +139,6 @@ public final class LinkEngine {
 		int x = (int)Math.floor(point.x());
 		int z = (int)Math.floor(point.z());
 		int ground = terrain.groundHeight(x, z);
-		for (int dx = -2; dx <= 2; dx += 2) {
-			for (int dz = -2; dz <= 2; dz += 2) {
-				if (dx != 0 || dz != 0) {
-					ground = Math.min(ground, terrain.groundHeight(x + dx, z + dz));
-				}
-			}
-		}
 		return Math.max(0.5, point.y() - ground);
 	}
 
