@@ -29,6 +29,14 @@ public final class YagiGeometry {
 		return new YagiGeometry(7, 4, 1.5, 10.5, 7.5, 58.0, 76.0);
 	}
 
+	public static YagiGeometry aYU5V3_15() {
+		return new YagiGeometry(3, 5, 1.5, 6.5, 8.5, 80.0, 55.0);
+	}
+
+	public static YagiGeometry aYU7V4_15() {
+		return new YagiGeometry(4, 7, 1.5, 7.5, 11.0, 70.0, 48.0);
+	}
+
 	public boolean supported(double frequencyHz) {
 		return inBand(frequencyHz, 144_000_000.0, 148_000_000.0)
 			|| inBand(frequencyHz, 430_000_000.0, 440_000_000.0);
