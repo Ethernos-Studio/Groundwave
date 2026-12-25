@@ -10,7 +10,7 @@ class MountSlewerTest {
 		MountSlewer s = new MountSlewer(MountKind.TRIPOD_127);
 		s.snap(0, 0, 0);
 		s.setTarget(400, 200, 5);
-		assertEquals(90, s.targetYaw(), 0.001);
+		assertEquals(40, s.targetYaw(), 0.001);
 		assertEquals(90, s.targetPitch(), 0.001);
 		assertEquals(1.27f, s.targetHeightMeters(), 1e-5);
 		s.tick();
@@ -38,3 +38,4 @@ class MountSlewerTest {
 		assertEquals(0, new MountSlewer(MountKind.SMALL_BASE).targetHeightMeters(), 0.001);
 	}
 }
+

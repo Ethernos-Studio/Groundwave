@@ -2,8 +2,8 @@ package dev.groundwave.mount;
 
 /** Mechanical limits for Skyfield antenna mounts (heights in metres). */
 public enum MountKind {
-	TRIPOD_127(1.27, -90, 90, -20, 90, false, true, false),
-	TRIPOD_196(1.96, -90, 90, -20, 90, false, true, false),
+	TRIPOD_127(1.27, -180, 180, -20, 90, false, true, false),
+	TRIPOD_196(1.96, -180, 180, -20, 90, false, true, false),
 	MOUNT_1M(1.0, -180, 180, -30, 90, false, true, false),
 	MOUNT_2M(2.0, -180, 180, -30, 90, false, true, false),
 	REMOTE_1M(1.0, -180, 180, -30, 90, false, true, true),

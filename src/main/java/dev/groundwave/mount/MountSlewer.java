@@ -29,7 +29,9 @@ public final class MountSlewer {
 	public float targetHeightMeters() { return targetHeight; }
 
 	public void setTarget(float yaw, float pitch, float heightMeters) {
-		this.targetYaw = kind.clampYaw(yaw);
+		// Normalize yaw to the nearest equivalent angle in (-180,180]. This is
+		// the 180-degree correction for tracking and remote coordinate aims.
+		this.targetYaw = kind.clampYaw(wrap(yaw));
 		this.targetPitch = kind.clampPitch(pitch);
 		this.targetHeight = kind.clampHeight(heightMeters);
 	}
