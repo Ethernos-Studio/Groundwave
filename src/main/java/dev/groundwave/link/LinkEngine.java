@@ -47,7 +47,24 @@ public final class LinkEngine {
 		List<RadioSky.Hop> hops = RadioSky.hops(field, request.frequencyHz() / 1_000_000.0,
 			request.tx(), request.rx(), surface);
 		if (hops.isEmpty()) {
-			return LinkReport.unsupported("HF multi-layer", distance, "no supported E/F1/F2 mode or distance out of range");
+			// Near-range HF has no skywave hop. Do not make the link unsupported:
+			// use the ground/space-wave path so both HamRadio radios and the
+			// Skyfield<->HamRadio bridge can hear short-range HF transmissions.
+			double d = Math.max(1.0, distance);
+			double free = FresnelDiffraction.freeSpaceLossDb(d, request.frequencyHz());
+			double obstacle = world.obstacles().extraLossDb(request.tx(), request.rx(), request.frequencyHz());
+			// Ground wave / surface wave excess loss grows with distance; a
+			// bounded heuristic keeps the fallback monotonic for game range.
+			double ground = 6.0 + 18.0 * Math.log10(Math.max(1.0, d / 10.0));
+			double pathLoss = free + Math.max(0.0, ground) + Math.max(0.0, obstacle);
+			double received = RadioPhysics.wattsDbm(request.transmitPowerWatts())
+				- pathLoss + request.txGainDbi() + request.rxGainDbi();
+			String explanation = String.format(java.util.Locale.ROOT,
+				"HF groundwave fallback (no skywave hop), pathLoss=%.2f dB, noiseFloor=%.2f dBm",
+				pathLoss, noiseFloor);
+			return new LinkReport(true, "HF groundwave fallback", distance, pathLoss, free,
+				Math.max(0.0, ground), Math.max(0.0, obstacle), 0.0, noiseFloor, received,
+				received - noiseFloor, 0, explanation);
 		}
 		RadioSky.Hop best = hops.get(0);
 		for (RadioSky.Hop hop : hops) {
