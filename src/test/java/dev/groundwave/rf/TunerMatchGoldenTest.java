@@ -1,6 +1,8 @@
 package dev.groundwave.rf;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -23,5 +25,16 @@ class TunerMatchGoldenTest {
 		close(1.46, TunerMatch.swr("horizontal_dipole", 7_100_000L, 7_100_000L));
 		close(2.393609703, TunerMatch.swr("yagi", 7_000_000L, 7_100_000L));
 		close(0.344, TunerMatch.needle(0.2, 1.0));
+	}
+
+	@Test
+	void hfMatchWindowIsNarrowAndInsertionLossIsBounded() {
+		assertTrue(TunerMatch.matched(7_030_000L, 7_030_000L, 1.2));
+		assertTrue(TunerMatch.matched(7_030_300L, 7_030_000L, 1.2));
+		assertFalse(TunerMatch.matched(7_040_000L, 7_030_000L, 1.2));
+		assertFalse(TunerMatch.matched(7_030_000L, 7_030_000L, 5.1));
+		assertEquals(0.5, TunerMatch.insertionLossDb(1.0), 1e-9);
+		assertTrue(TunerMatch.insertionLossDb(10.0) > 0.5);
+		assertTrue(TunerMatch.insertionLossDb(1000.0) <= 1.5);
 	}
 }

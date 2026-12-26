@@ -65,7 +65,17 @@ public final class TunerMatch {
 	}
 
 	public static boolean matched(long tx, long saved, double swr) {
-		return saved > 0L && Math.abs(tx - saved) <= Math.max(500L, saved / 500L) && swr <= 5.0;
+		return saved > 0L && Math.abs(tx - saved) <= Math.max(300L, saved / 1000L) && swr <= LIMIT;
+	}
+
+	/**
+	 * Realistic relay/L/C insertion loss of an ATU match. Better (lower) SWR
+	 * needs less loading; a badly mismatched load costs more, bounded to the
+	 * 0.5–1.5 dB window used by the HF tuner model.
+	 */
+	public static double insertionLossDb(double swr) {
+		double s = Double.isFinite(swr) ? Math.max(1.0, swr) : 20.0;
+		return Math.clamp(0.5 + 0.45 * Math.log10(s), 0.5, 1.5);
 	}
 
 	public static double needle(double value, double target) {
