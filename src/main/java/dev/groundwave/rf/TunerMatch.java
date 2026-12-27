@@ -2,7 +2,8 @@ package dev.groundwave.rf;
 
 /** HamRadio 3.1.0 antenna/tuner impedance, reflection and SWR model (Apache-2.0). */
 public final class TunerMatch {
-	public static final double LIMIT = 5.0;
+	/** AT-100 relay/L-network matching range: up to about 10:1 load SWR. */
+	public static final double LIMIT = 10.0;
 
 	private TunerMatch() {
 	}

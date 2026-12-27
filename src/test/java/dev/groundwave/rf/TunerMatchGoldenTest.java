@@ -32,7 +32,8 @@ class TunerMatchGoldenTest {
 		assertTrue(TunerMatch.matched(7_030_000L, 7_030_000L, 1.2));
 		assertTrue(TunerMatch.matched(7_030_300L, 7_030_000L, 1.2));
 		assertFalse(TunerMatch.matched(7_040_000L, 7_030_000L, 1.2));
-		assertFalse(TunerMatch.matched(7_030_000L, 7_030_000L, 5.1));
+		assertTrue(TunerMatch.matched(7_030_000L, 7_030_000L, 6.0));
+		assertFalse(TunerMatch.matched(7_030_000L, 7_030_000L, 10.1));
 		assertEquals(0.5, TunerMatch.insertionLossDb(1.0), 1e-9);
 		assertTrue(TunerMatch.insertionLossDb(10.0) > 0.5);
 		assertTrue(TunerMatch.insertionLossDb(1000.0) <= 1.5);
