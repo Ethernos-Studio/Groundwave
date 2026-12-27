@@ -273,7 +273,17 @@ public final class BandShard {
 			double[] audio = new double[filtered.length];
 			if (open) {
 				audio = switch (mode) {
-					case AM -> AmBaseband.demodulate(filtered, 0.8);
+					case AM -> {
+						// BandShard baseband amplitude is 10^(dBm/20), not unit carrier.
+						// Normalise by the measured mean carrier before envelope detection,
+						// otherwise AM output is a huge DC offset and produces clicks.
+						double carrier = 0.0;
+						for (Complex sample : filtered) carrier += sample.abs();
+						carrier = Math.max(1.0e-12, carrier / Math.max(1, filtered.length));
+						Complex[] normalised = new Complex[filtered.length];
+						for (int i = 0; i < filtered.length; i++) normalised[i] = filtered[i].scale(1.0 / carrier);
+						yield AmBaseband.demodulate(normalised, 0.8);
+					}
 					case CW -> CwBaseband.demodulate(filtered, SAMPLE_RATE, CwBaseband.SIDETONE_HZ);
 					default -> SsbBaseband.demodulate(filtered, SAMPLE_RATE, 0.0);
 				};
