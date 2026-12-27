@@ -59,9 +59,13 @@ public final class Skywave {
 		}
 	}
 
-	public record Result(boolean supported, double mufHz, double lossDb, int hops) {
+	/**
+	 * @param takeoffElevationRad best-mode ray takeoff elevation at the transmitter;
+	 *        used by antennas' elevation patterns for skywave links.
+	 */
+	public record Result(boolean supported, double mufHz, double lossDb, int hops, double takeoffElevationRad) {
 		public static Result unsupported() {
-			return new Result(false, 0.0, Double.POSITIVE_INFINITY, 0);
+			return new Result(false, 0.0, Double.POSITIVE_INFINITY, 0, 0.0);
 		}
 	}
 
@@ -86,6 +90,7 @@ public final class Skywave {
 		double hopDistance = distanceMeters / hops;
 		double maxMuf = 0.0;
 		double bestLoss = Double.POSITIVE_INFINITY;
+		double bestElevation = 0.0;
 		boolean supported = false;
 		for (Layer layer : profile.layers()) {
 			double height = layer.virtualHeightMeters();
@@ -102,12 +107,13 @@ public final class Skywave {
 				+ absorption + layer.reflectionLossDb() * hops;
 			if (loss < bestLoss) {
 				bestLoss = loss;
+				bestElevation = Math.atan2(2.0 * height, hopDistance);
 				supported = true;
 			}
 		}
 		if (!supported) {
-			return new Result(false, maxMuf, Double.POSITIVE_INFINITY, hops);
+			return new Result(false, maxMuf, Double.POSITIVE_INFINITY, hops, 0.0);
 		}
-		return new Result(true, maxMuf, bestLoss, hops);
+		return new Result(true, maxMuf, bestLoss, hops, bestElevation);
 	}
 }
