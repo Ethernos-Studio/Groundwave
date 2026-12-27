@@ -53,4 +53,15 @@ class SkywaveTest {
 		assertTrue(day.supported() && night.supported());
 		assertTrue(day.lossDb() > night.lossDb());
 	}
+
+	@Test
+	void bestModeExposesPhysicalTakeoffElevationForAntennaPatterns() {
+		Skywave.Result shortHop = Skywave.evaluate(7_000_000.0, 1_000_000.0, Skywave.Profile.DAY);
+		Skywave.Result longHop = Skywave.evaluate(7_000_000.0, 7_000_000.0, Skywave.Profile.DAY);
+		assertTrue(shortHop.supported() && longHop.supported());
+		assertTrue(shortHop.hops() == 1 && longHop.hops() == 2);
+		assertTrue(shortHop.takeoffElevationRad() > 0.05 && shortHop.takeoffElevationRad() < Math.PI / 2);
+		// longer hops subtend a higher reflection point => lower takeoff elevation
+		assertTrue(longHop.takeoffElevationRad() < shortHop.takeoffElevationRad());
+	}
 }
