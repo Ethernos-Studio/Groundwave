@@ -40,6 +40,22 @@ class NecPatternTest {
 	}
 
 	@Test
+	void oneDegreeElevationGridUsesItsOwnStep() {
+		float[] values = new float[NecPattern.AZIMUTH_COUNT * 181];
+		for (int el = 0; el < 181; el++) {
+			double elevation = -90.0 + el;
+			for (int az = 0; az < NecPattern.AZIMUTH_COUNT; az++) {
+				double azimuth = az * NecPattern.AZIMUTH_STEP_DEG;
+				values[el * NecPattern.AZIMUTH_COUNT + az] = (float)(10.0 + 0.1 * azimuth + 0.01 * elevation);
+			}
+		}
+		NecPattern pattern = new NecPattern(values, 181);
+		assertEquals(1.0, pattern.elevationStepDeg(), 1.0e-9);
+		assertEquals(10.0 + 0.1 * 17.5 + 0.01 * 32.5, pattern.gainDbi(17.5, 32.5), 1.0e-4);
+		assertEquals(10.0 + 0.1 * 0.0 + 0.01 * 0.0, pattern.gainDbi(0.0, 0.0), 1.0e-4);
+	}
+
+	@Test
 	void invalidPatternsAreRejected() {
 		assertThrows(IllegalArgumentException.class, () -> new NecPattern(new float[10]));
 		float[] nan = new float[NecPattern.AZIMUTH_COUNT * NecPattern.ELEVATION_COUNT];

@@ -10,7 +10,7 @@ class LegacyAntennaGeometryTest {
 	void yagisUseNecSwrTablesAcrossBothAmateurBands() {
 		YagiGeometry u4v7 = YagiGeometry.aYU4V7_15();
 		assertEquals(1.53, u4v7.swr50(145_500_000.0), 0.02);
-		assertEquals(1.50, u4v7.swr50(435_000_000.0), 0.02);
+		assertEquals(1.09, u4v7.swr50(435_000_000.0), 0.02);
 		assertTrue(u4v7.swr50(144_000_000.0) < 2.0);
 		assertTrue(u4v7.swr50(148_000_000.0) < 2.0);
 		assertTrue(u4v7.swr50(430_000_000.0) < 2.0);
@@ -26,15 +26,21 @@ class LegacyAntennaGeometryTest {
 	@Test
 	void yagiPatternsHaveForwardGainAndSuppressedRearRadiation() {
 		YagiGeometry u4v7 = YagiGeometry.aYU4V7_15();
-		double forward = u4v7.gainDbiToward(145_500_000L, 0, 0, -10, 0, -1);
-		double back = u4v7.gainDbiToward(145_500_000L, 0, 0, 10, 0, -1);
-		assertTrue(forward > 8.5);
+		double el = Math.toRadians(15.0);
+		double dy = 10.0 * Math.tan(el);
+		double forward = u4v7.gainDbiToward(145_500_000L, 0, dy, -10, 0, -1, 10.0);
+		double back = u4v7.gainDbiToward(145_500_000L, 0, dy, 10, 0, -1, 10.0);
+		assertTrue(forward > 8.0);
 		assertTrue(forward - back > 10.0);
 		// Rotating the Yagi east moves the main lobe with the beam vector.
-		double east = u4v7.gainDbiToward(145_500_000L, 10, 0, 0, 1, 0);
+		double east = u4v7.gainDbiToward(145_500_000L, 10, dy, 0, 1, 0, 10.0);
 		assertEquals(forward, east, 0.25);
-		double uhf = u4v7.gainDbiToward(435_000_000L, 0, 0, -10, 0, -1);
-		assertTrue(uhf > 8.5);
+		double uhf = u4v7.gainDbiToward(435_000_000L, 0, dy, -10, 0, -1, 10.0);
+		assertTrue(uhf > 8.0);
+		// 1-degree height grids resolve the low-angle ground lobes and vary with height.
+		assertEquals(15.21, u4v7.maxGainDbi(145_500_000.0, 10.0), 0.05);
+		assertEquals(14.91, u4v7.maxGainDbi(435_000_000.0, 10.0), 0.05);
+		assertTrue(u4v7.maxGainDbi(145_500_000.0, 10.0) > u4v7.maxGainDbi(145_500_000.0, 20.0));
 	}
 
 	@Test

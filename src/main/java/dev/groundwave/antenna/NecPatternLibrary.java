@@ -16,7 +16,7 @@ import java.util.zip.GZIPInputStream;
  */
 public final class NecPatternLibrary {
 	private static final int MAGIC = 0x53464E31; // "SFN1"
-	private static final int VERSION = 1;
+	private static final int VERSION = 2;
 	private static final String RESOURCE = "/dev/groundwave/antenna/nec_patterns.bin.gz";
 	private static final Map<String, NecPattern> PATTERNS = load();
 
@@ -45,12 +45,16 @@ public final class NecPatternLibrary {
 				if (count <= 0 || count > 1024) throw new IllegalStateException("bad NEC pattern count " + count);
 				for (int p = 0; p < count; p++) {
 					String id = in.readUTF();
-					float[] values = new float[NecPattern.AZIMUTH_COUNT * NecPattern.ELEVATION_COUNT];
+					int elevationCount = in.readUnsignedShort();
+					if (elevationCount < 2 || elevationCount > 721) {
+						throw new IllegalStateException("bad NEC elevation count " + elevationCount);
+					}
+					float[] values = new float[NecPattern.AZIMUTH_COUNT * elevationCount];
 					for (int i = 0; i < values.length; i++) {
 						// 0.1 dBi quantisation; -32768 stays reserved for a future sparse/null marker.
 						values[i] = in.readShort() / 10.0f;
 					}
-					if (result.put(id, new NecPattern(values)) != null) {
+					if (result.put(id, new NecPattern(values, elevationCount)) != null) {
 						throw new IllegalStateException("duplicate NEC pattern id: " + id);
 					}
 				}

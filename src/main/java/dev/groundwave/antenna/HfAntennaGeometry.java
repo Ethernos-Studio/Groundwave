@@ -1,13 +1,16 @@
 package dev.groundwave.antenna;
 
 /**
- * HF antenna catalog backed entirely by NEC-2 results over average ground
- * (epsr = 13, sigma = 0.005 S/m). SWR tables cover the amateur bands the
- * antennas were simulated on; full 3D gain patterns are loaded from the
- * bundled NEC pattern pack.
+ * HF antenna catalog backed by NEC-2 results over average ground. Mounted
+ * dipoles (DP/FD) use height-dependent 3D patterns; direct-ground antennas use
+ * their installed-height patterns. SWR tables cover the simulated amateur
+ * bands. A-FD-3B is the true two-terminal common-feed fan including mutual
+ * coupling and 28.5 MHz parallel-RLC traps. A-EF-100 includes measured 49:1
+ * unun insertion loss (0.06–0.25 dB) instead of an ideal transformer.
  */
 public final class HfAntennaGeometry {
 	public enum Model { DP070, IV070, FD3B, EF100, LV070, GP070 }
+	public static final double DEFAULT_MOUNTED_HEIGHT_M = 10.0;
 	private static final double[] HZ_40 = {7.0, 7.05, 7.1, 7.15, 7.2, 7.25, 7.3};
 	private static final double[] HZ_20_FD = {14.0, 14.05, 14.1, 14.15, 14.2, 14.25, 14.3, 14.35};
 	private static final double[] HZ_10_FD = {28.0, 28.1, 28.2, 28.3, 28.4, 28.5, 28.6, 28.7, 28.8, 28.9,
@@ -16,21 +19,21 @@ public final class HfAntennaGeometry {
 		10.1, 10.15, 14.0, 14.05, 14.1, 14.15, 14.2, 14.25, 14.3, 14.35, 18.068, 18.118, 18.168,
 		21.0, 21.05, 21.1, 21.15, 21.2, 21.25, 21.3, 21.35, 21.4, 21.45, 24.89, 24.915, 24.94, 24.965, 24.99,
 		28.0, 28.1, 28.2, 28.3, 28.4, 28.5, 28.6, 28.7, 28.8, 28.9, 29.0, 29.1, 29.2, 29.3, 29.4, 29.5, 29.6, 29.7};
-	private static final double[] EF_SWR = {416.21, 373.06, 334.48, 299.92, 268.91, 241.02,
-		1.21, 1.38, 1.62, 1.90, 2.22, 2.59, 3.00, 63.05, 63.48,
-		3.22, 2.97, 2.74, 2.54, 2.36, 2.21, 2.10, 2.01, 37.70, 37.71, 37.69,
-		6.82, 6.42, 6.03, 5.67, 5.32, 4.99, 4.68, 4.38, 4.11, 3.85,
-		27.24, 27.48, 27.71, 27.93, 28.15,
-		11.43, 10.41, 9.43, 8.50, 7.62, 6.80, 6.04, 5.34, 4.71, 4.14, 3.64, 3.22, 2.86, 2.58, 2.39, 2.29, 2.29, 2.39};
+	private static final double[] EF_SWR = {97.89, 93.17, 88.69, 84.39, 80.25, 76.25,
+		1.20, 1.38, 1.62, 1.89, 2.20, 2.55, 2.94, 27.71, 27.68,
+		2.94, 2.72, 2.53, 2.35, 2.20, 2.07, 1.97, 1.90, 15.68, 15.65, 15.61,
+		5.26, 5.01, 4.77, 4.54, 4.31, 4.09, 3.88, 3.67, 3.48, 3.29,
+		11.43, 11.46, 11.50, 11.52, 11.55,
+		6.90, 6.51, 6.11, 5.70, 5.30, 4.89, 4.49, 4.09, 3.71, 3.35, 3.02, 2.72, 2.46, 2.25, 2.10, 2.02, 2.02, 2.10};
 
 	private static final double[] DP_SWR = {1.59, 1.57, 1.62, 1.73, 1.88, 2.07, 2.29};
-	private static final double[] IV_SWR = {2.75, 3.12, 3.52, 3.95, 4.41, 4.90, 5.41};
+	private static final double[] IV_SWR = {1.15, 1.19, 1.37, 1.60, 1.86, 2.16, 2.49};
 	private static final double[] LV_SWR = {5.79, 5.46, 5.75, 6.65, 8.14, 10.17, 12.74};
 	private static final double[] GP_SWR = {1.103, 1.056, 1.138, 1.249, 1.373, 1.506, 1.649};
-	private static final double[] FD40_SWR = {1.10, 1.23, 1.37, 1.53, 1.69, 1.87, 2.06};
-	private static final double[] FD20_SWR = {2.27, 2.15, 2.07, 2.02, 2.00, 2.01, 2.05, 2.10};
-	private static final double[] FD10_SWR = {4.13, 3.17, 2.48, 2.02, 1.76, 1.68, 1.75, 1.91, 2.12, 2.36,
-		2.62, 2.88, 3.13, 3.39, 3.63, 3.87, 4.11, 4.33};
+	private static final double[] FD40_SWR = {1.40, 1.25, 1.14, 1.10, 1.18, 1.30, 1.43};
+	private static final double[] FD20_SWR = {2.25, 2.14, 2.08, 2.06, 2.07, 2.11, 2.17, 2.26};
+	private static final double[] FD10_SWR = {1.52, 1.36, 1.24, 1.20, 1.25, 1.34, 1.46, 1.59, 1.74, 1.88,
+		2.04, 2.19, 2.33, 2.43, 2.43, 2.22, 1.85, 1.70};
 
 	private final Model model;
 	private HfAntennaGeometry(Model model) { this.model = model; }
@@ -41,6 +44,13 @@ public final class HfAntennaGeometry {
 	public static final HfAntennaGeometry LOADED_VERTICAL_070 = new HfAntennaGeometry(Model.LV070);
 	public static final HfAntennaGeometry GROUND_PLANE_070 = new HfAntennaGeometry(Model.GP070);
 	public Model model() { return model; }
+
+	public Polarization polarization() {
+		return switch (model) {
+			case DP070, IV070, FD3B, EF100 -> Polarization.HORIZONTAL;
+			case LV070, GP070 -> Polarization.VERTICAL;
+		};
+	}
 
 	public double swr50(double frequencyHz) {
 		double mhz = frequencyHz / 1.0e6;
@@ -60,22 +70,48 @@ public final class HfAntennaGeometry {
 	}
 
 	public double maxGainDbi(double frequencyHz) {
+		return maxGainDbi(frequencyHz, DEFAULT_MOUNTED_HEIGHT_M);
+	}
+
+	public double maxGainDbi(double frequencyHz, double heightMeters) {
+		String base = heightPatternBase(frequencyHz);
+		if (base != null) return NecHeightPatterns.maxGainDbi(base, heightMeters);
 		return patternFor(frequencyHz).maxGainDbi();
 	}
 
 	/** Gain toward a local vector: +X east, +Y up, -Z north. */
 	public double gainDbiToward(double frequencyHz, double dx, double dy, double dz) {
-		return patternFor(frequencyHz).gainDbiToward(dx, dy, dz);
+		return gainDbiToward(frequencyHz, dx, dy, dz, DEFAULT_MOUNTED_HEIGHT_M);
+	}
+
+	public double gainDbiToward(double frequencyHz, double dx, double dy, double dz, double heightMeters) {
+		String base = heightPatternBase(frequencyHz);
+		if (base == null) return patternFor(frequencyHz).gainDbiToward(dx, dy, dz);
+		double horizontal = Math.hypot(dx, dz);
+		if (horizontal < 1.0e-9 && Math.abs(dy) < 1.0e-9) return NecHeightPatterns.maxGainDbi(base, heightMeters);
+		double az = horizontal < 1.0e-9 ? 0.0 : Math.toDegrees(Math.atan2(dx, -dz));
+		double el = horizontal < 1.0e-9 ? (dy >= 0.0 ? 90.0 : -90.0) : Math.toDegrees(Math.atan2(dy, horizontal));
+		return NecHeightPatterns.gainDbi(base, heightMeters, az, el);
+	}
+
+	/** Base pattern ID for antennas whose gain depends on mounting height. */
+	public String heightPatternBase(double frequencyHz) {
+		double mhz = frequencyHz / 1.0e6;
+		return switch (model) {
+			case DP070 -> "HF_DP_070";
+			case FD3B -> mhz >= 27.0 ? "HF_FD_3B@28.5" : mhz >= 13.0 ? "HF_FD_3B@14.2" : "HF_FD_3B@7.05";
+			default -> null;
+		};
 	}
 
 	private NecPattern patternFor(double frequencyHz) {
 		double mhz = frequencyHz / 1.0e6;
 		String id = switch (model) {
-			case DP070 -> "HF_DP_070";
+			case DP070 -> "HF_DP_070"; // height-dependent; never used for gain
 			case IV070 -> "HF_IV_070";
 			case LV070 -> "HF_LV_070";
 			case GP070 -> "HF_GP_070";
-			case FD3B -> mhz >= 27.0 ? "HF_FD_3B@28.5" : mhz >= 13.0 ? "HF_FD_3B@14.2" : "HF_FD_3B@7.05";
+			case FD3B -> "HF_FD_3B@7.05"; // height-dependent; never used for gain
 			case EF100 -> efPatternId(mhz);
 		};
 		return NecPatternLibrary.require(id);

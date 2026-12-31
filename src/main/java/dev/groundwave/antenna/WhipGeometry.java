@@ -22,11 +22,12 @@ public final class WhipGeometry {
 	private final double matchingCoilQ;
 	private final double[] swr;
 	private final NecPattern pattern;
+	private final String heightPatternBase;
 
 	private WhipGeometry(double elementLengthMeters, double feedHeightMeters,
 			double radialLengthMeters, int radialCount, double bodyCounterpoiseMeters,
 			double bodyLossOhms, double matchingInductanceMicroHenries, double matchingCoilQ,
-			double[] swr, String patternId) {
+			double[] swr, String patternId, String heightPatternBase) {
 		this.elementLengthMeters = elementLengthMeters;
 		this.feedHeightMeters = feedHeightMeters;
 		this.radialLengthMeters = radialLengthMeters;
@@ -36,16 +37,22 @@ public final class WhipGeometry {
 		this.matchingInductanceMicroHenries = matchingInductanceMicroHenries;
 		this.matchingCoilQ = matchingCoilQ;
 		this.swr = swr;
-		this.pattern = NecPatternLibrary.require(patternId);
+		this.pattern = patternId == null ? null : NecPatternLibrary.require(patternId);
+		this.heightPatternBase = heightPatternBase;
 	}
 
 	public static final WhipGeometry A_I_0487 = new WhipGeometry(
 		0.4862, 0.08125, 0.6, 4, 0.0, 0.0, 0.0, 0.0,
-		new double[]{1.748, 1.714, 1.688, 1.670, 1.661, 1.659, 1.666, 1.681, 1.703}, "WHIP_0487");
+		new double[]{1.748, 1.714, 1.688, 1.670, 1.661, 1.659, 1.666, 1.681, 1.703}, "WHIP_0487", null);
+
+	/** The same 48.7 cm whip installed on an adjustable mount; height-dependent patterns. */
+	public static final WhipGeometry A_I_0487_MOUNTED = new WhipGeometry(
+		0.4862, 0.08125, 0.6, 4, 0.0, 0.0, 0.0, 0.0,
+		new double[]{1.748, 1.714, 1.688, 1.670, 1.661, 1.659, 1.666, 1.681, 1.703}, null, "WHIP_MOUNT");
 
 	public static final WhipGeometry A_B_0487 = new WhipGeometry(
 		0.4862, 0.0, 0.0, 0, 0.25, 10.0, 293.22, 100.0,
-		new double[]{1.604, 1.576, 1.565, 1.569, 1.588, 1.621, 1.667, 1.724, 1.791}, "RUBBER_DUCK_0487");
+		new double[]{1.604, 1.576, 1.565, 1.569, 1.588, 1.621, 1.667, 1.724, 1.791}, "RUBBER_DUCK_0487", null);
 
 	public double elementLengthMeters() { return elementLengthMeters; }
 	public double feedHeightMeters() { return feedHeightMeters; }
@@ -62,15 +69,24 @@ public final class WhipGeometry {
 	}
 
 	public double gainDbi() {
-		return pattern.maxGainDbi();
+		return pattern != null ? pattern.maxGainDbi() : NecHeightPatterns.maxGainDbi(heightPatternBase, 1.0);
 	}
 
 	public double maxGainDbi() {
-		return pattern.maxGainDbi();
+		return gainDbi();
 	}
 
 	/** Gain toward a local vector: +X east, +Y up, -Z north. */
 	public double gainDbiToward(double dx, double dy, double dz) {
-		return pattern.gainDbiToward(dx, dy, dz);
+		return gainDbiToward(dx, dy, dz, 1.0);
+	}
+
+	public double gainDbiToward(double dx, double dy, double dz, double heightMeters) {
+		if (pattern != null) return pattern.gainDbiToward(dx, dy, dz);
+		double horizontal = Math.hypot(dx, dz);
+		if (horizontal < 1.0e-9 && Math.abs(dy) < 1.0e-9) return NecHeightPatterns.maxGainDbi(heightPatternBase, heightMeters);
+		double az = horizontal < 1.0e-9 ? 0.0 : Math.toDegrees(Math.atan2(dx, -dz));
+		double el = horizontal < 1.0e-9 ? (dy >= 0.0 ? 90.0 : -90.0) : Math.toDegrees(Math.atan2(dy, horizontal));
+		return NecHeightPatterns.gainDbi(heightPatternBase, heightMeters, az, el);
 	}
 }
