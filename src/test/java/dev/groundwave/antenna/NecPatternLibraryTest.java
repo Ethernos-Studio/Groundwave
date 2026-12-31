@@ -11,7 +11,7 @@ class NecPatternLibraryTest {
 	@Test
 	void allSimulatedAntennaPatternsAreBundled() {
 		Set<String> ids = NecPatternLibrary.ids();
-		assertEquals(180, ids.size());
+		assertEquals(190, ids.size());
 		for (String id : new String[]{
 				"HF_DP_070@H10.0", "HF_IV_070", "HF_FD_3B@7.05@H10.0", "HF_FD_3B@14.2@H10.0", "HF_FD_3B@28.5@H10.0",
 				"HF_EF_100@7.05", "HF_EF_100@28.5", "HF_LV_070", "HF_GP_070",

@@ -30,6 +30,20 @@ public final class HfAntennaGeometry {
 	private static final double[] IV_SWR = {1.15, 1.19, 1.37, 1.60, 1.86, 2.16, 2.49};
 	private static final double[] LV_SWR = {5.79, 5.46, 5.75, 6.65, 8.14, 10.17, 12.74};
 	private static final double[] GP_SWR = {1.103, 1.056, 1.138, 1.249, 1.373, 1.506, 1.649};
+	/** Supported A-IV-070 droop angles below horizontal (apex 6.50 m, arms 10.0 m). */
+	public static final int[] IV_ANGLES_DEG = {20, 22, 24, 26, 28, 30, 32, 34, 36, 38};
+	private static final double[][] IV_SWR_BY_ANGLE = {
+		{1.45, 1.24, 1.15, 1.26, 1.45, 1.69, 1.96}, // 20 deg
+		{1.44, 1.23, 1.14, 1.26, 1.45, 1.69, 1.96}, // 22 deg
+		{1.43, 1.22, 1.14, 1.26, 1.46, 1.70, 1.98}, // 24 deg
+		{1.41, 1.21, 1.14, 1.27, 1.48, 1.72, 2.00}, // 26 deg
+		{1.38, 1.19, 1.14, 1.29, 1.50, 1.75, 2.03}, // 28 deg
+		{1.34, 1.16, 1.16, 1.32, 1.54, 1.80, 2.09}, // 30 deg
+		{1.29, 1.14, 1.19, 1.38, 1.61, 1.87, 2.17}, // 32 deg
+		{1.22, 1.13, 1.26, 1.46, 1.71, 1.98, 2.29}, // 34 deg
+		{1.15, 1.19, 1.37, 1.60, 1.86, 2.16, 2.49}, // 36 deg (default)
+		{1.19, 1.37, 1.59, 1.86, 2.15, 2.48, 2.84}, // 38 deg
+	};
 	private static final double[] FD40_SWR = {1.40, 1.25, 1.14, 1.10, 1.18, 1.30, 1.43};
 	private static final double[] FD20_SWR = {2.25, 2.14, 2.08, 2.06, 2.07, 2.11, 2.17, 2.26};
 	private static final double[] FD10_SWR = {1.52, 1.36, 1.24, 1.20, 1.25, 1.34, 1.46, 1.59, 1.74, 1.88,
@@ -69,6 +83,27 @@ public final class HfAntennaGeometry {
 		};
 	}
 
+	/** SWR of the adjustable inverted-V at its configured droop angle (other models ignore the angle). */
+	public double swr50(double frequencyHz, double ivAngleDeg) {
+		double mhz = frequencyHz / 1.0e6;
+		if (model == Model.IV070) {
+			if (!inBand(mhz, 7.0, 7.3)) return 99.0;
+			return NecTables.interpolate(mhz, HZ_40, IV_SWR_BY_ANGLE[ivAngleIndex(ivAngleDeg)]);
+		}
+		return swr50(frequencyHz);
+	}
+
+	/** Nearest supported A-IV-070 droop angle in degrees. */
+	public static int nearestIvAngleDeg(double angleDeg) {
+		return IV_ANGLES_DEG[ivAngleIndex(angleDeg)];
+	}
+
+	private static int ivAngleIndex(double angleDeg) {
+		double a = Double.isFinite(angleDeg) ? angleDeg : 36.0;
+		int idx = (int)Math.round((a - IV_ANGLES_DEG[0]) / 2.0);
+		return Math.clamp(idx, 0, IV_ANGLES_DEG.length - 1);
+	}
+
 	public double maxGainDbi(double frequencyHz) {
 		return maxGainDbi(frequencyHz, DEFAULT_MOUNTED_HEIGHT_M);
 	}
@@ -92,6 +127,20 @@ public final class HfAntennaGeometry {
 		double az = horizontal < 1.0e-9 ? 0.0 : Math.toDegrees(Math.atan2(dx, -dz));
 		double el = horizontal < 1.0e-9 ? (dy >= 0.0 ? 90.0 : -90.0) : Math.toDegrees(Math.atan2(dy, horizontal));
 		return NecHeightPatterns.gainDbi(base, heightMeters, az, el);
+	}
+
+	/** Directional gain for an angle-adjustable inverted-V (uses the NEC pattern simulated at that angle). */
+	public double ivGainDbiToward(double frequencyHz, double dx, double dy, double dz, double ivAngleDeg) {
+		if (model == Model.IV070) {
+			String id = "HF_IV_070@A" + IV_ANGLES_DEG[ivAngleIndex(ivAngleDeg)];
+			return NecPatternLibrary.require(id).gainDbiToward(dx, dy, dz);
+		}
+		return gainDbiToward(frequencyHz, dx, dy, dz);
+	}
+
+	public double maxGainDbiForIvAngle(double ivAngleDeg) {
+		String id = "HF_IV_070@A" + IV_ANGLES_DEG[ivAngleIndex(ivAngleDeg)];
+		return NecPatternLibrary.require(id).maxGainDbi();
 	}
 
 	/** Base pattern ID for antennas whose gain depends on mounting height. */

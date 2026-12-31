@@ -23,4 +23,17 @@ class HfAntennaGeometryTest {
 		assertTrue(HfAntennaGeometry.END_FED_100.swr50(7_050_000.0) < 1.5);
 		assertEquals(99.0, HfAntennaGeometry.FULL_DIPOLE_070.swr50(14_200_000.0), 1.0e-9);
 	}
+
+	@Test void invertedVAngleAdjustsSwrAndUsesAnglePattern() {
+		HfAntennaGeometry iv = HfAntennaGeometry.INVERTED_V_070;
+		assertEquals(1.24, iv.swr50(7_050_000.0, 20.0), 0.02);
+		assertEquals(1.13, iv.swr50(7_050_000.0, 34.0), 0.02);
+		assertEquals(1.19, iv.swr50(7_050_000.0, 36.0), 0.02);
+		assertEquals(1.37, iv.swr50(7_050_000.0, 38.0), 0.02);
+		// Angles outside supported band still report out-of-band SWR.
+		assertEquals(99.0, iv.swr50(14_000_000.0, 34.0), 1.0e-9);
+		// Angle-specific patterns are present and differ from each other.
+		assertTrue(Math.abs(iv.ivGainDbiToward(7_050_000.0, 0, 5, -32, 20.0)
+			- iv.ivGainDbiToward(7_050_000.0, 0, 5, -32, 38.0)) > 2.0);
+	}
 }
